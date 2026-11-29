@@ -3,6 +3,7 @@ import WebKit
 
 struct MathView: View {
     let calculation: Calculation
+    var expressionOnly = false
     @State private var ready = false
     @State private var failed = false
     var body: some View {
@@ -10,17 +11,18 @@ struct MathView: View {
             if !ready {
                 VStack(alignment: .leading, spacing: 20) {
                     Text(calculation.expression).font(.system(.callout, design: .monospaced))
-                    Text(calculation.presentedText).font(.title2).foregroundStyle(Color.calculatorAccent)
+                    if !expressionOnly { Text(calculation.presentedText).font(.title2).foregroundStyle(Color.calculatorAccent) }
                     if !failed { ProgressView("Formatting equation…").font(.caption) }
                 }.padding(20)
             }
-            MathWebView(calculation: calculation, ready: $ready, failed: $failed).opacity(ready ? 1 : 0)
+            MathWebView(calculation: calculation, expressionOnly: expressionOnly, ready: $ready, failed: $failed).opacity(ready ? 1 : 0)
         }
     }
 }
 
 private struct MathWebView: UIViewRepresentable {
     let calculation: Calculation
+    let expressionOnly: Bool
     @Binding var ready: Bool
     @Binding var failed: Bool
     func makeCoordinator() -> Coordinator { Coordinator(self) }
@@ -28,6 +30,8 @@ private struct MathWebView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
         let view = WKWebView(frame: .zero, configuration: config)
+        view.isUserInteractionEnabled = !expressionOnly
+        view.scrollView.isScrollEnabled = !expressionOnly
         view.isOpaque = false; view.backgroundColor = .clear; view.scrollView.backgroundColor = .clear
         view.navigationDelegate = context.coordinator
         view.accessibilityLabel = "\(calculation.expression) equals \(calculation.presentedText)"
@@ -54,8 +58,8 @@ private struct MathWebView: UIViewRepresentable {
         func render(_ view: WKWebView) {
             let calculation = parent.calculation
             guard renderedCalculation != calculation else { return }; renderedCalculation = calculation
-            view.callAsyncJavaScript("window.showCalculation(input, result, approximate)",
-                arguments: ["input": calculation.inputLatex, "result": calculation.latex, "approximate": calculation.approximate],
+            view.callAsyncJavaScript("window.showCalculation(input, result, approximate, expressionOnly)",
+                arguments: ["input": calculation.inputLatex, "result": calculation.latex, "approximate": calculation.approximate, "expressionOnly": parent.expressionOnly],
                 in: nil, in: .page, completionHandler: { [weak self] result in
                     switch result {
                     case .success: self?.parent.ready = true; self?.parent.failed = false

@@ -4,18 +4,37 @@ struct GraphEquation: Codable, Identifiable, Equatable {
     var id = UUID()
     var expression = "sin(x)"
     var visible = true
+    var independentVariable: String? = nil
+    var dependentVariable: String? = nil
     var definitionName: String? {
         let pieces = expression.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
         guard pieces.count == 2 else { return nil }
         let name = pieces[0].trimmingCharacters(in: .whitespacesAndNewlines)
-        guard name != "y", name.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil,
+        guard name != (dependentVariable ?? "y"), name.range(of: "^[A-Za-z]+$", options: .regularExpression) != nil,
               !GraphConstant.reserved.contains(name) else { return nil }
         return name
     }
 }
+enum GraphAxisScale: String, Codable, CaseIterable {
+    case linear = "Linear", log = "Log", octave = "Octave"
+    func transform(_ value: Double) -> Double { self == .linear ? value : self == .log ? log10(value) : log2(value) }
+    func inverse(_ value: Double) -> Double { self == .linear ? value : pow(self == .log ? 10 : 2, value) }
+}
 struct GraphWindow: Codable, Equatable {
     static let maximumSpan = 1e12
     static let maximumCenter = 1e12
+    var xLocked: Bool? = nil
+    var yLocked: Bool? = nil
+    var xScale: GraphAxisScale? = nil
+    var yScale: GraphAxisScale? = nil
+    var engineeringLabels: Bool? = nil
+    var independentVariable: String? = nil
+    var dependentVariable: String? = nil
+    var markers: [Double]? = nil
+    var horizontalScale: GraphAxisScale { xScale ?? .linear }
+    var verticalScale: GraphAxisScale { yScale ?? .linear }
+    var inputName: String { independentVariable ?? "x" }
+    var outputName: String { dependentVariable ?? "y" }
     var centerX = 0.0
     var centerY = 0.0
     var spanX = 20.0
@@ -26,7 +45,63 @@ struct GraphWindow: Codable, Equatable {
     var yMax: Double { centerY + spanY/2 }
     var isValid: Bool {
         centerX.isFinite && centerY.isFinite && abs(centerX) <= Self.maximumCenter && abs(centerY) <= Self.maximumCenter &&
-        (1e-6...Self.maximumSpan).contains(spanX) && (1e-6...Self.maximumSpan).contains(spanY) && xMin < xMax && yMin < yMax
+        (1e-6...Self.maximumSpan).contains(spanX) && (1e-6...Self.maximumSpan).contains(spanY) && xMin < xMax && yMin < yMax &&
+        (horizontalScale == .linear || xMin > 0) && (verticalScale == .linear || yMin > 0)
+    }
+    func xFraction(_ value: Double) -> Double { fraction(value, lower: xMin, upper: xMax, scale: horizontalScale) }
+    func yFraction(_ value: Double) -> Double { fraction(value, lower: yMin, upper: yMax, scale: verticalScale) }
+    private func fraction(_ value: Double, lower: Double, upper: Double, scale: GraphAxisScale) -> Double {
+        (scale.transform(value)-scale.transform(lower))/(scale.transform(upper)-scale.transform(lower))
+    }
+    func xValue(_ fraction: Double) -> Double {
+        horizontalScale.inverse(horizontalScale.transform(xMin)+fraction*(horizontalScale.transform(xMax)-horizontalScale.transform(xMin)))
+    }
+    func axisLabel(_ value: Double) -> String {
+        guard engineeringLabels == true, value != 0, value.isFinite else { return String(format: "%.6g", value) }
+        let exponent = min(24, max(-24, Int(floor(log10(abs(value))/3))*3))
+        let symbols = [-24:"y", -21:"z", -18:"a", -15:"f", -12:"p", -9:"n", -6:"µ", -3:"m", 0:"", 3:"k", 6:"M", 9:"G", 12:"T", 15:"P", 18:"E", 21:"Z", 24:"Y"]
+        return String(format: "%.6g", value/pow(10, Double(exponent))) + (symbols[exponent] ?? "")
+    }
+    func ticks(horizontal: Bool, sparse: Bool = false) -> [Double] {
+        let lower = horizontal ? xMin : yMin, upper = horizontal ? xMax : yMax
+        let scale = horizontal ? horizontalScale : verticalScale
+        let lo = scale.transform(lower), hi = scale.transform(upper)
+        let step = scale == .linear ? GraphSampler.step(for: (hi-lo)*(sparse ? 2 : 1)) : max(1, ceil((hi-lo)/(sparse ? 5 : 10)))
+        return (0..<16).map { scale.inverse(ceil(lo/step)*step+Double($0)*step) }.filter { $0.isFinite && $0 >= lower && $0 <= upper }
+    }
+    func normalized(_ equations: [GraphEquation]) -> [GraphEquation] { renamed(equations, input: "x", output: "y", normalized: true) }
+    func renamed(_ equations: [GraphEquation], input: String, output: String, normalized: Bool = false) -> [GraphEquation] {
+        equations.map { equation in
+            var row = equation
+            let regex = try! NSRegularExpression(pattern: #"(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)(?:[eE][+-]?[0-9]+)?[fpnuµμmkMGT]?|[A-Za-z]+"#)
+            let source = row.expression as NSString
+            for match in regex.matches(in: row.expression, range: NSRange(location: 0, length: source.length)).reversed() {
+                let word = source.substring(with: match.range)
+                let sourceInput = equation.independentVariable ?? inputName
+                var replacement = word == sourceInput ? input : word == (equation.dependentVariable ?? outputName) ? output : word
+                // A selected axis symbol takes precedence over an SI suffix in scalar expressions.
+                // Numeric definition lists still retain engineering prefixes (C = [1u, 10u]).
+                if sourceInput.count == 1, word.hasSuffix(sourceInput), Double(word.dropLast()) != nil,
+                   !equation.expression.contains("[") {
+                    replacement = String(word.dropLast()) + "*" + input
+                }
+                if let range = Range(match.range, in: row.expression) { row.expression.replaceSubrange(range, with: replacement) }
+            }
+            row.independentVariable = normalized ? nil : input
+            row.dependentVariable = normalized ? nil : output
+            return row
+        }
+    }
+    mutating func pan(x: Double, y: Double) {
+        var candidate = self
+        func shifted(_ lo: Double, _ hi: Double, _ amount: Double, _ scale: GraphAxisScale) -> (Double, Double) {
+            let shift = (scale.transform(hi)-scale.transform(lo))*amount
+            return (scale.inverse(scale.transform(lo)+shift), scale.inverse(scale.transform(hi)+shift))
+        }
+        let a = shifted(xMin,xMax,x,horizontalScale), b = shifted(yMin,yMax,y,verticalScale)
+        if xLocked != true { candidate.centerX = a.0+(a.1-a.0)/2; candidate.spanX = a.1-a.0 }
+        if yLocked != true { candidate.centerY = b.0+(b.1-b.0)/2; candidate.spanY = b.1-b.0 }
+        if candidate.isValid { self = candidate }
     }
     static func axisNumber(_ source: String) throws -> Double {
         let text = source.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -47,8 +122,18 @@ struct GraphWindow: Codable, Equatable {
     }
     mutating func zoom(_ factor: Double) {
         guard factor.isFinite, factor > 0 else { return }
-        spanX = min(Self.maximumSpan, max(max(1e-6, centerX.ulp*4), spanX*factor))
-        spanY = min(Self.maximumSpan, max(max(1e-6, centerY.ulp*4), spanY*factor))
+        var candidate = self
+        func zoomed(_ lo: Double, _ hi: Double, _ center: Double, _ scale: GraphAxisScale) -> (Double, Double) {
+            if scale == .linear { return (center, min(Self.maximumSpan, max(max(1e-6, center.ulp*4), (hi-lo)*factor))) }
+            let middle = (scale.transform(lo)+scale.transform(hi))/2
+            let half = (scale.transform(hi)-scale.transform(lo))*factor/2
+            let a = scale.inverse(middle-half), b = scale.inverse(middle+half)
+            return (a+(b-a)/2,b-a)
+        }
+        let a = zoomed(xMin,xMax,centerX,horizontalScale), b = zoomed(yMin,yMax,centerY,verticalScale)
+        if xLocked != true { candidate.centerX = a.0; candidate.spanX = a.1 }
+        if yLocked != true { candidate.centerY = b.0; candidate.spanY = b.1 }
+        if candidate.isValid { self = candidate }
     }
 }
 struct GraphPoint { let x: Double; let y: Double }
@@ -75,22 +160,22 @@ enum GraphSampler {
         var curve = GraphCurve(id: equation.id)
         guard equation.visible else { return curve }
         do {
-            let evaluate = try NativeMath().graphFunction(equation.expression, constants: constants)
+            let evaluate = try NativeMath().graphFunction(window.normalized([equation])[0].expression, constants: constants)
             var segment: [GraphPoint] = []
             var previous: GraphPoint?
             let samples = min(1400, max(100, count))
             for index in 0...samples {
                 if Task.isCancelled { return curve }
-                let x = window.xMin + Double(index) / Double(samples) * window.spanX
-                guard let y = evaluate(x), abs(y - window.centerY) <= window.spanY * 2 else {
+                let x = window.xValue(Double(index) / Double(samples))
+                guard let y = evaluate(x), window.yFraction(y).isFinite, abs(window.yFraction(y)-0.5) <= 2 else {
                     if segment.count > 1 { curve.segments.append(segment) }
                     segment = []; previous = nil; continue
                 }
                 let point = GraphPoint(x: x, y: y)
                 var continuous = true
                 if let previous {
-                    if let middle = evaluate((x+previous.x)/2) {
-                        continuous = abs(y - previous.y) < window.spanY * 0.4 && abs(middle - (y+previous.y)/2) < window.spanY * 0.05
+                    if let middle = evaluate(window.xValue((window.xFraction(x)+window.xFraction(previous.x))/2)) {
+                        continuous = window.yFraction(middle).isFinite && abs(window.yFraction(y)-window.yFraction(previous.y)) < 0.4 && abs(window.yFraction(middle)-(window.yFraction(y)+window.yFraction(previous.y))/2) < 0.05
                     } else { continuous = false }
                 }
                 if !continuous {
@@ -105,7 +190,7 @@ enum GraphSampler {
         return curve
     }
     static func sampleAll(_ equations: [GraphEquation], window: GraphWindow, constants: [String: Double]) -> [GraphCurve] {
-        let workspace = NativeMath().graphWorkspace(equations, constants: constants)
+        let workspace = NativeMath().graphWorkspace(window.normalized(equations), constants: constants)
         var curves = workspace.errors.map { GraphCurve(id: $0.key, error: $0.value) }
         for function in workspace.curves {
             if Task.isCancelled { break }
@@ -114,14 +199,14 @@ enum GraphSampler {
             var previous: GraphPoint?
             for index in 0...700 {
                 if Task.isCancelled { break }
-                let x = window.xMin + Double(index)/700 * window.spanX
-                guard let y = function.evaluate(x), abs(y-window.centerY) <= window.spanY*2 else {
+                let x = window.xValue(Double(index)/700)
+                guard let y = function.evaluate(x), window.yFraction(y).isFinite, abs(window.yFraction(y)-0.5) <= 2 else {
                     if segment.count > 1 { curve.segments.append(segment) }
                     segment = []; previous = nil; continue
                 }
                 if let old = previous {
-                    let midpoint = function.evaluate((old.x+x)/2)
-                    if midpoint == nil || abs(y-old.y) >= window.spanY*0.4 || abs(midpoint!-(old.y+y)/2) >= window.spanY*0.05 {
+                    let midpoint = function.evaluate(window.xValue((window.xFraction(old.x)+window.xFraction(x))/2))
+                    if midpoint == nil || abs(window.yFraction(y)-window.yFraction(old.y)) >= 0.4 || !window.yFraction(midpoint!).isFinite || abs(window.yFraction(midpoint!)-(window.yFraction(old.y)+window.yFraction(y))/2) >= 0.05 {
                         if segment.count > 1 { curve.segments.append(segment) }
                         segment = []
                     }

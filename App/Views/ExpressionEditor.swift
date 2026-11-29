@@ -9,6 +9,7 @@ struct ExpressionEditor: UIViewRepresentable {
     var accessibilityIdentifier = "expressionEditor"
     var accessibilityLabel = "Expression"
     var onFocus: (() -> Void)? = nil
+    var focusOnAppear = false
     func makeUIView(context: Context) -> UITextView {
         let view = UITextView()
         view.delegate = context.coordinator
@@ -25,6 +26,7 @@ struct ExpressionEditor: UIViewRepresentable {
         view.accessibilityIdentifier = accessibilityIdentifier
         view.accessibilityLabel = accessibilityLabel
         view.textContainerInset = UIEdgeInsets(top: 12, left: 8, bottom: 12, right: 8)
+        if focusOnAppear { DispatchQueue.main.async { view.becomeFirstResponder() } }
         return view
     }
     func updateUIView(_ view: UITextView, context: Context) {
@@ -51,10 +53,41 @@ struct ExpressionEditor: UIViewRepresentable {
                 view.reloadInputViews()
             }
             if view.text != text { view.text = text }
+            colorBrackets(view)
             let length = (text as NSString).length
             let start = min(selection.location, length)
             let safe = NSRange(location: start, length: min(selection.length, length - start))
             if view.selectedRange != safe { view.selectedRange = safe }
+        }
+        private func colorBrackets(_ view: UITextView) {
+            let source = view.text ?? "", all = NSRange(location: 0, length: (source as NSString).length)
+            let palette: [UIColor] = [.systemTeal, .systemOrange, .systemPurple, .systemBlue, .systemPink]
+            view.textStorage.beginEditing()
+            view.textStorage.addAttribute(.foregroundColor, value: UIColor.label, range: all)
+            view.textStorage.removeAttribute(.underlineStyle, range: all)
+            var stack: [(unichar, Int, UIColor)] = []
+            for (offset, character) in source.utf16.enumerated() {
+                if [40,91,123].contains(character) {
+                    let color = palette[stack.count % palette.count]
+                    stack.append((character,offset,color))
+                    view.textStorage.addAttribute(.foregroundColor, value: color, range: NSRange(location: offset,length: 1))
+                } else if [41,93,125].contains(character) {
+                    let expected: unichar = character == 41 ? 40 : character == 93 ? 91 : 123
+                    if let opening = stack.last, opening.0 == expected {
+                        stack.removeLast()
+                        view.textStorage.addAttribute(.foregroundColor, value: opening.2, range: NSRange(location: offset,length: 1))
+                    } else {
+                        view.textStorage.addAttribute(.foregroundColor, value: UIColor.systemRed, range: NSRange(location: offset,length: 1))
+                        view.textStorage.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: offset,length: 1))
+                    }
+                }
+            }
+            for opening in stack {
+                view.textStorage.addAttribute(.foregroundColor, value: UIColor.systemRed, range: NSRange(location: opening.1,length: 1))
+                view.textStorage.addAttribute(.underlineStyle, value: NSUnderlineStyle.single.rawValue, range: NSRange(location: opening.1,length: 1))
+            }
+            view.textStorage.endEditing()
+            view.typingAttributes[.foregroundColor] = UIColor.label
         }
         @objc func expressionTapped() { parent.onFocus?() }
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith otherGestureRecognizer: UIGestureRecognizer) -> Bool { true }

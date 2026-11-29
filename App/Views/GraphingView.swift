@@ -10,6 +10,7 @@ private struct GraphRequest: Hashable {
     let centerY: Double
     let spanX: Double
     let spanY: Double
+    let options: String
 }
 struct GraphingView: View {
     @State private var equations: [GraphEquation]
@@ -28,6 +29,7 @@ struct GraphingView: View {
     @State private var savingPhoto = false
     @State private var photoSaved = false
     @State private var axesPresented = false
+    @State private var equationOptions: UUID?
     @State private var constantEditor: GraphConstant?
     @State private var curves: [GraphCurve] = []
     @State private var traceX: Double?
@@ -45,9 +47,11 @@ struct GraphingView: View {
             _constants = State(initialValue: Array(saved.filter { (try? $0.validate()) != nil && names.insert($0.name).inserted }.prefix(8)))
         }
     }
+    private var activeInput: String { equations.first(where: { $0.id == editing })?.independentVariable ?? "x" }
+    private var activeOutput: String { equations.first(where: { $0.id == editing })?.dependentVariable ?? "y" }
     private var constantValues: [String: Double] { Dictionary(uniqueKeysWithValues: constants.map { ($0.name, $0.value) }) }
     private var request: GraphRequest {
-        GraphRequest(equations: equations.map { "\($0.id):\($0.visible):\($0.expression)" }.joined(separator: "|"), constants: constants.map { "\($0.name)=\($0.value)" }.joined(separator: "|"), centerX: window.centerX, centerY: window.centerY, spanX: window.spanX, spanY: window.spanY)
+        GraphRequest(equations: equations.map { "\($0.id):\($0.visible):\($0.independentVariable ?? "x"):\($0.dependentVariable ?? "y"):\($0.expression)" }.joined(separator: "|"), constants: constants.map { "\($0.name)=\($0.value)" }.joined(separator: "|"), centerX: window.centerX, centerY: window.centerY, spanX: window.spanX, spanY: window.spanY, options: "\(window.horizontalScale.rawValue)|\(window.verticalScale.rawValue)|\(window.engineeringLabels ?? false)|\(window.inputName)|\(window.outputName)|\(window.markers ?? [])")
     }
     var body: some View {
         GeometryReader { geometry in
@@ -78,7 +82,7 @@ struct GraphingView: View {
         .task(id: equations) {
             try? await Task.sleep(for: .milliseconds(300))
             guard !Task.isCancelled else { return }
-            let updated = GraphConstant.addingMissing(for: equations, to: constants)
+            let updated = GraphConstant.addingMissing(for: window.normalized(equations), to: constants)
             if updated != constants { constants = updated }
         }
         .task(id: request) {
@@ -96,6 +100,7 @@ struct GraphingView: View {
         .onChange(of: constants) { _, value in
             if let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: "graphConstants") }
         }
+        .onAppear { synchronizeAxisVariables() }
         .onChange(of: window) { _, value in
             if value.isValid, let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: "graphWindow") }
         }
@@ -116,12 +121,31 @@ struct GraphingView: View {
             }
         }
     }
+    private func synchronizeAxisVariables() {
+        for index in equations.indices {
+            if equations[index].independentVariable == nil { equations[index].independentVariable = window.inputName }
+            if equations[index].dependentVariable == nil { equations[index].dependentVariable = window.outputName }
+        }
+    }
+    private func equationPreview(_ equation: GraphEquation) -> some View {
+        let displayExpression = GraphWindow().renamed([equation], input: equation.independentVariable ?? "x", output: equation.dependentVariable ?? "y")[0].expression
+        let latex = NativeMath().graphLatex(displayExpression)
+        return Group {
+            if let latex {
+                MathView(calculation: Calculation(id: equation.id, date: .distantPast, expression: equation.expression, text: "", latex: "", inputLatex: latex, approximate: false, warnings: []), expressionOnly: true)
+                    .allowsHitTesting(false).accessibilityHidden(true)
+            } else {
+                Text(equation.expression.isEmpty ? "Tap to enter an equation" : equation.expression)
+                    .font(.system(.body, design: .monospaced)).padding(8)
+            }
+        }.frame(maxWidth: .infinity, minHeight: 110, maxHeight: 110)
+    }
     private var controls: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
                 Text("Functions").font(.headline)
                 Spacer()
-                Button { equations.append(GraphEquation(expression: "x")); editing = equations.last?.id } label: { Image(systemName: "plus") }
+                Button { equations.append(GraphEquation(expression: "x", independentVariable: "x", dependentVariable: "y")); editing = equations.last?.id } label: { Image(systemName: "plus") }
                     .disabled(equations.count >= 12).accessibilityLabel("Add graph function")
                 Button {
                     let name = ["a", "b", "c", "d", "k", "m", "n", "p"].first { candidate in !constants.contains(where: { $0.name == candidate }) } ?? "a"
@@ -140,27 +164,48 @@ struct GraphingView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 6) {
                                 Button { equations[index].visible.toggle() } label: {
-                                    Image(systemName: equation.visible ? "circle.fill" : "circle").foregroundStyle(colors[index % colors.count])
-                                }.disabled(equation.definitionName != nil).accessibilityLabel(equation.definitionName.map { "Definition " + $0 } ?? "Toggle function \(index+1)")
+                                    Image(systemName: equation.visible ? "eye" : "eye.slash").foregroundStyle(colors[index % colors.count])
+                                }.disabled(equation.definitionName != nil).accessibilityLabel(equation.definitionName.map { "Definition " + $0 } ?? "\(equation.visible ? "Hide" : "Show") equation \(index+1)")
+                                if editing == equation.id {
                                 ExpressionEditor(text: $equations[index].expression,
                                     selection: Binding(get: { selections[equation.id] ?? NSRange(location: equation.expression.utf16.count, length: 0) }, set: { selections[equation.id] = $0 }),
                                     keyboardVisible: Binding(get: { editing == equation.id && graphKeyboardVisible }, set: { if editing == equation.id { graphKeyboardVisible = $0 } }),
                                     calculate: finishEditing, accessibilityIdentifier: "graphFunction\(index)", accessibilityLabel: "Graph function \(index+1)",
-                                    onFocus: { editing = equation.id })
+                                    onFocus: { editing = equation.id }, focusOnAppear: true)
                                     .frame(height: 52)
                                     .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                                } else {
+                                    Button { editing = equation.id } label: { equationPreview(equation).contentShape(Rectangle()) }
+                                        .buttonStyle(.plain).accessibilityIdentifier("graphFunction\(index)")
+                                        .accessibilityLabel("Edit graph equation \(index+1): \(equation.expression)")
+                                        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                                }
+                                Button { finishEditing(); equationOptions = equation.id } label: { Image(systemName: "ellipsis.circle") }
+                                    .accessibilityLabel("Options for equation \(index+1)")
+                                    .popover(isPresented: Binding(get: { equationOptions == equation.id }, set: { if !$0 { equationOptions = nil } })) {
+                                        GraphEquationOptions(equation: equation) { updated in
+                                            if let row = equations.firstIndex(where: { $0.id == updated.id }) { equations[row] = updated }
+                                        }.frame(width: 300).presentationCompactAdaptation(.popover)
+                                    }
                                 if equations.count > 1 {
                                     Button { equations.remove(at: index) } label: { Image(systemName: "minus.circle") }.accessibilityLabel("Remove function \(index+1)")
                                 }
                             }
-                            if let error = curves.first(where: { $0.id == equation.id })?.error {
-                                Text(error).font(.caption2).foregroundStyle(.secondary)
+                            if sampledRequest != request {
+                                Label("Checking…", systemImage: "clock").font(.caption2).foregroundStyle(.secondary)
+                            } else if let error = curves.first(where: { $0.id == equation.id })?.error {
+                                Label(error.hasPrefix("No visible") ? "Valid · no visible points" : "Invalid: " + error, systemImage: error.hasPrefix("No visible") ? "exclamationmark.triangle" : "xmark.circle.fill")
+                                    .font(.caption2).foregroundStyle(error.hasPrefix("No visible") ? Color.orange : Color.red)
+                                if error.hasPrefix("No visible") { Text(error).font(.caption2).foregroundStyle(.secondary) }
+                            } else {
+                                Label("Valid", systemImage: "checkmark.circle.fill").font(.caption2).foregroundStyle(.green)
                             }
+                            Text("\(equation.independentVariable ?? "x") → \(equation.dependentVariable ?? "y")").font(.caption2).foregroundStyle(.secondary)
                             if let name = equation.definitionName { Text("Defines \(name)").font(.caption2).foregroundStyle(.secondary) }
                             ForEach(curves.filter { $0.id == equation.id && $0.evaluate != nil }, id: \.variant) { curve in
                                 HStack(spacing: 6) {
                                     if let label = curve.seriesLabel { Text(label).font(.caption2) }
-                                    if let x = traceX, let y = curve.evaluate?(x) {
+                                    if let x = traceX, let y = curve.evaluate?(x), window.yFraction(y).isFinite {
                                         Text(String(format: "(%.6g, %.6g)", x, y)).font(.caption.monospacedDigit())
                                             .accessibilityIdentifier(curve.variant == 0 ? "graphPoint\(index)" : "graphPoint\(index)_\(curve.variant)")
                                     }
@@ -207,7 +252,7 @@ struct GraphingView: View {
             equations[index].expression = source.replacingCharacters(in: removing, with: "")
             selections[equations[index].id] = NSRange(location: removing.location, length: 0); return
         }
-        var value = ["π": "pi", "sin": "sin(", "cos": "cos(", "tan": "tan(", "ln": "ln(", "√": "sqrt(", "×": "*", "÷": "/", "−": "-" ][key] ?? key
+        var value = ["π": "pi", "sin": "sin(", "cos": "cos(", "tan": "tan(", "ln": "ln(", "√": "sqrt(", "×": "*", "÷": "/", "−": "-" ][key] ?? (key == "x" ? activeInput : key == "y" ? activeOutput : key)
         if key == "EE" {
             let prefix = source.substring(to: start).trimmingCharacters(in: .whitespaces)
             if prefix.range(of: #"(?<![A-Za-z_0-9.])(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)$"#, options: .regularExpression) != nil { value = "e" }
@@ -336,7 +381,7 @@ struct GraphingView: View {
         return ""
     }
     private func graphKeyLabel(_ key: String, height: CGFloat) -> some View {
-        Text(key).font(.system(size: key.count > 2 ? 18 : 23, weight: .medium, design: .rounded))
+        Text(key == "x" ? activeInput : key == "y" ? activeOutput : key).font(.system(size: key.count > 2 ? 18 : 23, weight: .medium, design: .rounded))
             .frame(maxWidth: .infinity).frame(height: height)
             .foregroundStyle(key == "Plot" ? Color.calculatorAccentText : (["÷", "×", "−", "+", "^", "√", "AC", "⌫", "EE"].contains(key) ? Color.calculatorAccent : Color.primary))
             .background(key == "Plot" ? Color.calculatorAccent : Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 12))
@@ -349,7 +394,7 @@ struct GraphingView: View {
                 Button("Reset") { window = GraphWindow(); traceX = nil }.accessibilityIdentifier("graphReset")
                 Button("Axes") { finishEditing(); axesPresented = true }.accessibilityIdentifier("graphAxes")
                     .popover(isPresented: $axesPresented, arrowEdge: .top) {
-                        GraphAxesEditor(window: $window).frame(width: 260)
+                        GraphAxesEditor(window: $window).frame(width: 330)
                             .presentationCompactAdaptation(.popover)
                     }
                 Spacer(minLength: 0)
@@ -383,15 +428,12 @@ struct GraphingView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 12))
                     .contentShape(Rectangle())
                     .gesture(DragGesture(minimumDistance: 8).onEnded { value in
-                        window.centerX -= value.translation.width / geometry.size.width * window.spanX
-                        window.centerY += value.translation.height / geometry.size.height * window.spanY
-                        window.centerX = min(GraphWindow.maximumCenter, max(-GraphWindow.maximumCenter, window.centerX))
-                        window.centerY = min(GraphWindow.maximumCenter, max(-GraphWindow.maximumCenter, window.centerY))
+                        window.pan(x: -value.translation.width / geometry.size.width, y: value.translation.height / geometry.size.height)
                         traceX = nil; finishEditing()
                     })
                     .simultaneousGesture(MagnificationGesture().onEnded { scale in window.zoom(1 / scale); traceX = nil; finishEditing() })
                     .simultaneousGesture(SpatialTapGesture().onEnded { value in
-                        traceX = window.xMin + value.location.x/geometry.size.width * window.spanX; finishEditing()
+                        traceX = window.xValue(value.location.x/geometry.size.width); finishEditing()
                     })
                     .accessibilityLabel("Function graph")
                     .accessibilityValue(graphDescription)
@@ -464,36 +506,32 @@ struct GraphPlotCanvas: View {
         Canvas { context, size in draw(context: &context, size: size) }.clipped()
     }
     private func draw(context: inout GraphicsContext, size: CGSize) {
-        func px(_ x: Double) -> CGFloat { (x-window.xMin)/window.spanX * size.width }
-        func py(_ y: Double) -> CGFloat { size.height - (y-window.yMin)/window.spanY * size.height }
+        func px(_ x: Double) -> CGFloat { window.xFraction(x) * size.width }
+        func py(_ y: Double) -> CGFloat { size.height - window.yFraction(y) * size.height }
         let labelFont = Font.system(size: thermal ? 28 : 10)
         let labelColor: Color = thermal ? .black : .secondary
-        let labelY = min(size.height-(thermal ? 20 : 10), max(thermal ? 20 : 10, py(0)+(thermal ? 20 : 10)))
+        let labelY = min(size.height-(thermal ? 20 : 10), max(thermal ? 20 : 10, (window.verticalScale == .linear ? py(0) : size.height)+(thermal ? 20 : 10)))
         func xLabel(_ value: Double) -> Text {
-            Text(String(format: "%.6g", value)).font(labelFont).foregroundColor(labelColor)
+            Text(window.axisLabel(value)).font(labelFont).foregroundColor(labelColor)
         }
         let minLabel = context.resolve(xLabel(window.xMin))
         let maxLabel = context.resolve(xLabel(window.xMax))
         let minWidth = minLabel.measure(in: size).width
         let maxWidth = maxLabel.measure(in: size).width
         var grid = Path()
-        let stepX = GraphSampler.step(for: window.spanX * (thermal ? 2 : 1)), stepY = GraphSampler.step(for: window.spanY * (thermal ? 2 : 1))
-        for index in 0..<16 {
-            let x = ceil(window.xMin/stepX)*stepX + Double(index)*stepX
-            if x <= window.xMin + window.spanX {
-                let screen = px(x)
-                grid.move(to: CGPoint(x: screen, y: 0)); grid.addLine(to: CGPoint(x: screen, y: size.height))
-                let label = context.resolve(xLabel(x))
-                let labelWidth = label.measure(in: size).width
-                if screen > minWidth + 12, screen + labelWidth + 12 < size.width - maxWidth {
-                    context.draw(label, at: CGPoint(x: screen+3, y: labelY), anchor: .leading)
-                }
+        for x in window.ticks(horizontal: true, sparse: thermal) {
+            let screen = px(x)
+            grid.move(to: CGPoint(x: screen, y: 0)); grid.addLine(to: CGPoint(x: screen, y: size.height))
+            let label = context.resolve(xLabel(x)), labelWidth = context.resolve(xLabel(x)).measure(in: size).width
+            if screen > minWidth + 12, screen + labelWidth + 12 < size.width-maxWidth {
+                context.draw(label, at: CGPoint(x: screen+3, y: labelY), anchor: .leading)
             }
-            let y = ceil(window.yMin/stepY)*stepY + Double(index)*stepY
-            if y <= window.yMin + window.spanY {
-                let screen = py(y)
-                grid.move(to: CGPoint(x: 0, y: screen)); grid.addLine(to: CGPoint(x: size.width, y: screen))
-                if abs(y) > stepY*0.01 { context.draw(Text(String(format: "%.4g", y)).font(.system(size: thermal ? 28 : 10)).foregroundColor(thermal ? .black : .secondary), at: CGPoint(x: min(size.width-30, max(5, px(0)+5)), y: screen-(thermal ? 18 : 6)), anchor: .leading) }
+        }
+        for y in window.ticks(horizontal: false, sparse: thermal) {
+            let screen = py(y)
+            grid.move(to: CGPoint(x: 0, y: screen)); grid.addLine(to: CGPoint(x: size.width, y: screen))
+            if y != 0, screen < size.height - (thermal ? 40 : 20) {
+                context.draw(Text(window.axisLabel(y)).font(labelFont).foregroundColor(labelColor), at: CGPoint(x: min(size.width-30, max(5, window.horizontalScale == .linear ? px(0)+5 : 5)), y: max(thermal ? 18 : 6,screen-(thermal ? 18 : 6))), anchor: .leading)
             }
         }
         if thermal {
@@ -516,11 +554,17 @@ struct GraphPlotCanvas: View {
                 }
                 let color = monochrome ? Color.black : colors[(index+curve.variant) % colors.count]
                 context.stroke(path, with: .color(color), style: StrokeStyle(lineWidth: thermal ? 3 : 2, dash: monochrome ? Self.lineDash(for: curve, in: curves) : []))
-                if let x = traceX, let y = curve.evaluate?(x) {
+                if let x = traceX, let y = curve.evaluate?(x), window.yFraction(y).isFinite {
                     let circle = Path(ellipseIn: CGRect(x: px(x)-4, y: py(y)-4, width: 8, height: 8))
                     context.fill(circle, with: .color(color))
                 }
             }
+        }
+        for (index, marker) in (window.markers ?? []).enumerated() where marker >= window.xMin && marker <= window.xMax {
+            let x = px(marker)
+            var line = Path(); line.move(to: CGPoint(x: x,y: 0)); line.addLine(to: CGPoint(x: x,y: size.height))
+            context.stroke(line, with: .color(monochrome ? .black : .orange), style: StrokeStyle(lineWidth: thermal ? 2 : 1.5, dash: [6,4]))
+            context.draw(Text("M\(index+1): " + window.axisLabel(marker)).font(.system(size: thermal ? 24 : 11, weight: .semibold)).foregroundColor(monochrome ? .black : .orange), at: CGPoint(x: min(size.width-55,max(55,x)),y: CGFloat(index % 3)*CGFloat(thermal ? 28 : 15)+CGFloat(thermal ? 20 : 12)))
         }
         // Keep both bounds inside the plot even when they are not regular grid ticks.
         context.draw(minLabel, at: CGPoint(x: 3, y: labelY), anchor: .leading)
@@ -574,7 +618,7 @@ private struct GraphLegendRow: View {
             LazyVGrid(columns: Array(repeating: GridItem(.flexible()), count: thermal ? 1 : 2), alignment: .leading, spacing: thermal ? 16 : 10) {
                 ForEach(entries) { entry in GraphLegendRow(entry: entry).font(.system(size: thermal ? 30 : 17)) }
             }
-            Text("X: \(String(format: "%.6g", window.xMin)) to \(String(format: "%.6g", window.xMax))    Y: \(String(format: "%.6g", window.yMin)) to \(String(format: "%.6g", window.yMax))")
+            Text("\(window.inputName) (\(window.horizontalScale.rawValue)): \(window.axisLabel(window.xMin)) to \(window.axisLabel(window.xMax))    \(window.outputName) (\(window.verticalScale.rawValue)): \(window.axisLabel(window.yMin)) to \(window.axisLabel(window.yMax))")
                 .font(.system(size: thermal ? 28 : 14)).foregroundStyle(thermal ? Color.black : Color.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             VStack(alignment: .leading, spacing: thermal ? 12 : 7) {
@@ -641,49 +685,75 @@ private struct GraphAxesEditor: View {
     @Binding var window: GraphWindow
     @State private var original: GraphWindow
     @State private var fields: [String]
+    @State private var xLocked: Bool
+    @State private var yLocked: Bool
+    @State private var xScale: GraphAxisScale
+    @State private var yScale: GraphAxisScale
+    @State private var engineering: Bool
+    @State private var markerText: String
     @State private var active: Int?
     @State private var numericSelection = NSRange(location: 0, length: 0)
     @State private var error: String?
     private let labels = ["X min", "X max", "Y min", "Y max"]
+    private var edits: [String] { fields + [xScale.rawValue,yScale.rawValue,String(engineering),markerText,String(xLocked),String(yLocked)] }
     init(window: Binding<GraphWindow>) {
         _window = window
-        _original = State(initialValue: window.wrappedValue)
         let initial = window.wrappedValue
+        _original = State(initialValue: initial)
         _fields = State(initialValue: [initial.xMin,initial.xMax,initial.yMin,initial.yMax].map { String(format: "%.12g", $0) })
+        _xLocked = State(initialValue: initial.xLocked ?? false); _yLocked = State(initialValue: initial.yLocked ?? false)
+        _xScale = State(initialValue: initial.horizontalScale); _yScale = State(initialValue: initial.verticalScale)
+        _engineering = State(initialValue: initial.engineeringLabels ?? false)
+        _markerText = State(initialValue: (initial.markers ?? []).map { initial.axisLabel($0) }.joined(separator: ", "))
     }
     var body: some View {
         VStack(spacing: 8) {
             HStack {
-                Text("Axes").font(.headline)
-                Spacer()
+                Text("Axes & markers").font(.headline); Spacer()
                 Button("Done") { dismiss() }.disabled(error != nil).accessibilityIdentifier("applyGraphAxes")
             }
             ForEach(0..<2) { axis in
                 HStack(spacing: 6) {
-                    Text(axis == 0 ? "X" : "Y").font(.callout).frame(width: 16)
+                    Text(axis == 0 ? "X" : "Y").font(.callout).frame(width: 28)
                     ForEach(0..<2) { bound in
                         let index = axis*2+bound
                         QuickNumberEntry(text: $fields[index], active: $active, selection: $numericSelection, index: index,
-                                         style: .keyboard, placeholder: labels[index], label: labels[index], identifier: "graphAxis\(index)")
-                            .frame(height: 32)
+                                         style: .keyboard, placeholder: labels[index], label: labels[index], identifier: "graphAxis\(index)").frame(height: 32)
                     }
                 }
+                Picker(axis == 0 ? "Horizontal scale" : "Vertical scale", selection: axis == 0 ? $xScale : $yScale) {
+                    ForEach(GraphAxisScale.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+                }.pickerStyle(.segmented)
             }
-            Text(error ?? "Min → Max · k, M, G, T supported").font(.caption2).foregroundStyle(error == nil ? Color.secondary : .red).frame(height: 24)
             HStack {
-                Button("Cancel") { window = original; dismiss() }
-                Spacer()
-                Button("Reset") { fields = ["-10", "10", "-10", "10"] }
+                Toggle("Lock X", isOn: $xLocked)
+                Toggle("Lock Y", isOn: $yLocked)
             }.font(.caption)
-        }
-        .padding(12)
-        .onChange(of: fields) { _, fields in
-            do {
-                let numbers = try fields.map(GraphWindow.axisNumber)
-                window = try GraphWindow.bounds(xMin: numbers[0], xMax: numbers[1], yMin: numbers[2], yMax: numbers[3])
-                error = nil
-            } catch { self.error = error.localizedDescription }
-        }
+            Toggle("Engineering labels (100M, 100G)", isOn: $engineering).font(.caption)
+            TextField("X markers, e.g. 100M, 100G", text: $markerText)
+                .textFieldStyle(.roundedBorder).textInputAutocapitalization(.never).autocorrectionDisabled()
+                .accessibilityIdentifier("graphMarkers")
+            Text(error ?? "Log: powers of 10 · Octave: doubling · positive bounds required")
+                .font(.caption2).foregroundStyle(error == nil ? Color.secondary : .red).fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button("Cancel") { window = original; dismiss() }; Spacer()
+                Button("Reset") { xScale = .linear; yScale = .linear; fields = ["-10","10","-10","10"]; markerText = "" }
+            }.font(.caption)
+        }.padding(12)
+            .onChange(of: edits) { _, _ in apply() }
+    }
+    private func apply() {
+        do {
+            let numbers = try fields.map(GraphWindow.axisNumber)
+            var candidate = try GraphWindow.bounds(xMin: numbers[0], xMax: numbers[1], yMin: numbers[2], yMax: numbers[3])
+            candidate.xScale = xScale; candidate.yScale = yScale
+            candidate.xLocked = xLocked; candidate.yLocked = yLocked
+            guard candidate.isValid else { throw CalculationError(message: "Log and octave axes require minimum and maximum greater than zero.") }
+            let markers = try markerText.split(separator: ",").map { try GraphWindow.axisNumber(String($0)) }
+            guard markers.count <= 16 else { throw CalculationError(message: "Use at most 16 x-axis markers.") }
+            candidate.engineeringLabels = engineering; candidate.markers = markers
+            window = candidate; error = nil
+        } catch { self.error = error.localizedDescription }
     }
 }
 
@@ -741,5 +811,41 @@ private struct GraphConstantEditor: View {
                 }
             }
         }
+    }
+}
+
+private struct GraphEquationOptions: View {
+    @Environment(\.dismiss) private var dismiss
+    let equation: GraphEquation
+    let save: (GraphEquation) -> Void
+    @State private var input: String
+    @State private var output: String
+    init(equation: GraphEquation, save: @escaping (GraphEquation) -> Void) {
+        self.equation = equation; self.save = save
+        _input = State(initialValue: equation.independentVariable ?? "x")
+        _output = State(initialValue: equation.dependentVariable ?? "y")
+    }
+    private var valid: Bool {
+        input != output && [input, output].allSatisfy {
+            $0.range(of: "^[A-Za-z]{1,12}$", options: .regularExpression) != nil &&
+            (["x", "y"].contains($0) || !GraphConstant.reserved.contains($0))
+        }
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("Equation variables").font(.headline)
+            Text("Independent · horizontal axis").font(.caption)
+            TextField("x", text: $input).accessibilityLabel("Independent variable")
+            Text("Dependent · vertical axis").font(.caption)
+            TextField("y", text: $output).accessibilityLabel("Dependent variable")
+            Text(valid ? "Applies only to this equation. Existing variable names are updated when saved." : "Use two distinct variable names. Functions and constants are reserved.")
+                .font(.caption).foregroundStyle(valid ? Color.secondary : .red)
+            HStack {
+                Button("Cancel") { dismiss() }; Spacer()
+                Button("Save") {
+                    save(GraphWindow().renamed([equation], input: input, output: output)[0]); dismiss()
+                }.disabled(!valid)
+            }
+        }.textFieldStyle(.roundedBorder).textInputAutocapitalization(.never).autocorrectionDisabled().padding()
     }
 }

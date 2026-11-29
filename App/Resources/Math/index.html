@@ -19,10 +19,21 @@
 <div class="section"><div class="label">Expression</div><div id="input" class="math"></div></div>
 <div class="section"><div class="label" id="resultLabel">Result</div><div id="result" class="math"></div></div>
 <script>
-window.showCalculation = function(input, result, approximate) {
+window.showCalculation = function(input, result, approximate, expressionOnly) {
+  if (expressionOnly) {
+    document.body.style.display='block'; document.body.style.padding='8px';
+    document.querySelectorAll('.label').forEach(e=>e.style.display='none');
+    document.getElementById('result').parentElement.style.display='none';
+  }
   for (const [id, value] of [['input', input], ['result', result]]) {
     const element = document.getElementById(id);
-    try { katex.render(value, element, {displayMode:true, throwOnError:false, trust:false, strict:'ignore', maxExpand:1000}); }
+    try { katex.render(value, element, {displayMode:true, throwOnError:false, trust:false, strict:'ignore', maxExpand:1000});
+      const palette=['#20a898','#dc8a23','#ad78dc','#528de5','#d86ca6']; let depth=0;
+      element.querySelectorAll('.katex-html .mopen, .katex-html .mclose').forEach(node=>{
+        if(node.classList.contains('mclose')) depth=Math.max(0,depth-1);
+        node.style.color=palette[depth%palette.length];
+        if(node.classList.contains('mopen')) depth++;
+      }); }
     catch (_) { element.textContent = value; }
   }
   document.getElementById('resultLabel').textContent = approximate ? 'Approximate result' : 'Result';

@@ -682,3 +682,44 @@ extension UITests {
         XCTAssertEqual(editor.value as? String, "4+5^0.5+2")
     }
 }
+
+extension UITests {
+    func testGraphDisplayEditingValidationAndVisibility() {
+        let app = XCUIApplication(); app.launch()
+        app.buttons["calculationMode"].tap(); app.buttons["Graphing"].tap()
+        app.buttons["graphReset"].tap()
+        let preview = app.buttons["graphFunction0"]
+        XCTAssertTrue(preview.waitForExistence(timeout: 5)); preview.tap()
+        let editor = app.textViews["graphFunction0"]
+        XCTAssertTrue(editor.waitForExistence(timeout: 5))
+        app.buttons["graphKey_AC"].tap()
+        for key in ["(","x","+","1",")","÷","(","x","^","2","+","1",")"] { app.buttons["graphKey_"+key].tap() }
+        app.buttons["graphKey_Plot"].tap()
+        XCTAssertTrue(preview.waitForExistence(timeout: 5))
+        XCTAssertFalse(editor.exists)
+        XCTAssertTrue(app.staticTexts["Valid"].firstMatch.waitForExistence(timeout: 5))
+        let display = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); display.name = "Formatted graph equation"; display.lifetime = .keepAlways; add(display)
+        app.buttons["Hide equation 1"].tap()
+        XCTAssertTrue(app.buttons["Show equation 1"].exists)
+        app.buttons["Show equation 1"].tap()
+        preview.tap(); app.buttons["graphKey_AC"].tap(); app.buttons["graphKey_("].tap(); app.buttons["graphKey_Plot"].tap()
+        XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Invalid:")).firstMatch.waitForExistence(timeout: 5))
+        preview.tap(); app.buttons["graphKey_AC"].tap(); app.buttons["graphKey_x"].tap(); app.buttons["graphKey_Plot"].tap()
+        app.buttons["graphAxes"].tap()
+        XCTAssertTrue(app.switches["Lock X"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.textFields["graphMarkers"].exists)
+        let axes = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); axes.name = "Graph axes and markers"; axes.lifetime = .keepAlways; add(axes)
+        app.buttons["applyGraphAxes"].tap()
+        app.buttons["Options for equation 1"].tap()
+        let input = app.textFields["Independent variable"]
+        XCTAssertTrue(input.waitForExistence(timeout: 5))
+        input.tap(); input.typeText(XCUIKeyboardKey.delete.rawValue + "t")
+        let output = app.textFields["Dependent variable"]
+        output.tap(); output.typeText(XCUIKeyboardKey.delete.rawValue + "V")
+        app.buttons["Save"].tap()
+        XCTAssertTrue(app.staticTexts["t → V"].waitForExistence(timeout: 5))
+        preview.tap()
+        XCTAssertEqual(editor.value as? String, "t")
+        app.buttons["graphKey_Plot"].tap()
+    }
+}

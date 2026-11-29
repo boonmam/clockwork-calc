@@ -244,3 +244,78 @@ extension GraphTests {
         XCTAssertThrowsError(try GraphWindow.bounds(xMin: 0, xMax: 2e12, yMin: 0, yMax: 1))
     }
 }
+
+extension GraphTests {
+    func testLogOctaveScalesMarkersAndAxisVariables() throws {
+        var w = try GraphWindow.bounds(xMin: 1, xMax: 1000, yMin: 1, yMax: 1000)
+        w.xScale = .log; w.yScale = .log; w.engineeringLabels = true
+        XCTAssertTrue(w.isValid)
+        XCTAssertEqual(w.xValue(1.0/3),10,accuracy: 1e-9)
+        XCTAssertEqual(w.xFraction(100),2.0/3,accuracy: 1e-9)
+        XCTAssertEqual(w.axisLabel(100e6),"100M")
+        XCTAssertEqual(w.axisLabel(100e9),"100G")
+        XCTAssertEqual(w.axisLabel(0),"0")
+        XCTAssertTrue(w.ticks(horizontal: true).contains(100))
+        w.independentVariable = "t"; w.dependentVariable = "V"; w.markers = [10,100]
+        let rows = [GraphEquation(expression: "V=2t",dependentVariable: "V")]
+        XCTAssertNil(rows[0].definitionName)
+        let curves = GraphSampler.sampleAll(rows,window: w,constants: [:])
+        XCTAssertNil(curves.first?.error)
+        XCTAssertEqual(curves.first?.evaluate?(10),20)
+        XCTAssertFalse(curves.first?.segments.isEmpty ?? true)
+        let restored = try JSONDecoder().decode(GraphWindow.self,from: JSONEncoder().encode(w))
+        XCTAssertEqual(restored,w)
+        let old = Data(#"{"centerX":0,"centerY":0,"spanX":20,"spanY":20}"#.utf8)
+        XCTAssertEqual(try JSONDecoder().decode(GraphWindow.self,from: old).horizontalScale,.linear)
+        w.xLocked = true
+        let xMin = w.xMin, xMax = w.xMax
+        w.zoom(0.5); w.pan(x: 0.1,y: 0.1)
+        XCTAssertEqual(w.xMin,xMin); XCTAssertEqual(w.xMax,xMax)
+        XCTAssertNotEqual(w.yMin,1)
+        w.yLocked = true
+        let locked = w; w.zoom(2); w.pan(x: 1,y: 1); XCTAssertEqual(w,locked)
+        var octave = try GraphWindow.bounds(xMin: 100,xMax: 800,yMin: -1,yMax: 1)
+        octave.xScale = .octave
+        XCTAssertEqual(octave.xFraction(200),1.0/3,accuracy: 1e-10)
+        XCTAssertEqual(octave.xFraction(400),2.0/3,accuracy: 1e-10)
+        var invalid = GraphWindow(); invalid.xScale = .log; XCTAssertFalse(invalid.isValid)
+        let hidden = GraphSampler.sampleAll([GraphEquation(expression: "x",visible: false)],window: w,constants: [:])
+        XCTAssertTrue(hidden.isEmpty)
+        XCTAssertNotNil(NativeMath().graphLatex("V=(1+t)/(2+t^2)"))
+        XCTAssertNil(NativeMath().graphLatex("V=(1+t"))
+    }
+    @MainActor func testLogGraphExportWithMarkers() throws {
+        var window = try GraphWindow.bounds(xMin: 1e6,xMax: 100e9,yMin: 1e6,yMax: 100e9)
+        window.xScale = .log; window.yScale = .log; window.engineeringLabels = true; window.markers = [100e6,100e9]
+        let equations = [GraphEquation(expression: "y=x")]
+        let curves = GraphSampler.sampleAll(equations,window: window,constants: [:])
+        let url = try GraphJPEGExport.write(equations: equations,window: window,curves: curves,constants: [])
+        defer { try? FileManager.default.removeItem(at: url) }
+        let data = try Data(contentsOf: url)
+        XCTAssertNotNil(UIImage(data: data))
+        let attachment = XCTAttachment(data: data,uniformTypeIdentifier: "public.jpeg")
+        attachment.name = "Log graph with engineering labels and markers"; attachment.lifetime = .keepAlways; add(attachment)
+    }
+}
+
+extension GraphTests {
+    func testPerEquationVariablesAndRenaming() throws {
+        let equations = [
+            GraphEquation(expression: "V=2t", independentVariable: "t", dependentVariable: "V"),
+            GraphEquation(expression: "I=3f", independentVariable: "f", dependentVariable: "I"),
+            GraphEquation(expression: "y=x^2", independentVariable: "x", dependentVariable: "y")
+        ]
+        let curves = GraphSampler.sampleAll(equations, window: GraphWindow(), constants: [:])
+        XCTAssertEqual(curves.count, 3)
+        XCTAssertTrue(curves.allSatisfy { $0.error == nil })
+        XCTAssertEqual(curves[0].evaluate?(2), 4)
+        XCTAssertEqual(curves[1].evaluate?(2), 6)
+        XCTAssertEqual(curves[2].evaluate?(2), 4)
+        let renamed = GraphWindow().renamed([equations[0]], input: "f", output: "I")[0]
+        XCTAssertEqual(renamed.expression, "I=2f")
+        XCTAssertEqual(renamed.independentVariable, "f")
+        XCTAssertEqual(renamed.dependentVariable, "I")
+        XCTAssertEqual(equations[1].expression, "I=3f")
+        XCTAssertEqual(try JSONDecoder().decode([GraphEquation].self, from: JSONEncoder().encode(equations)), equations)
+    }
+}

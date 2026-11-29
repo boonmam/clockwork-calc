@@ -642,6 +642,18 @@ extension NativeMath {
         }
         return result
     }
+    func graphLatex(_ input: String) -> String? {
+        let parts = input.components(separatedBy: "=")
+        guard parts.count <= 2 else { return nil }
+        func render(_ text: String) throws -> String {
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            if trimmed.hasPrefix("["), trimmed.hasSuffix("]") {
+                return "\\left[" + (try trimmed.dropFirst().dropLast().split(separator: ",").map { try graphTree(String($0)).latex }).joined(separator: ",") + "\\right]"
+            }
+            return try graphTree(trimmed).latex
+        }
+        return try? parts.map(render).joined(separator: " = ")
+    }
     private func graphTree(_ input: String) throws -> Expression {
         guard input.count <= 500 else { throw mathError("Keep each expression under 500 characters.") }
         var parser = try Parser(graphEngineeringNumbers(input))
