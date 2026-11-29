@@ -385,8 +385,8 @@ struct GraphingView: View {
                     .gesture(DragGesture(minimumDistance: 8).onEnded { value in
                         window.centerX -= value.translation.width / geometry.size.width * window.spanX
                         window.centerY += value.translation.height / geometry.size.height * window.spanY
-                        window.centerX = min(1e10, max(-1e10, window.centerX))
-                        window.centerY = min(1e10, max(-1e10, window.centerY))
+                        window.centerX = min(GraphWindow.maximumCenter, max(-GraphWindow.maximumCenter, window.centerX))
+                        window.centerY = min(GraphWindow.maximumCenter, max(-GraphWindow.maximumCenter, window.centerY))
                         traceX = nil; finishEditing()
                     })
                     .simultaneousGesture(MagnificationGesture().onEnded { scale in window.zoom(1 / scale); traceX = nil; finishEditing() })
@@ -669,7 +669,7 @@ private struct GraphAxesEditor: View {
                     }
                 }
             }
-            Text(error ?? "Min → Max · updates live").font(.caption2).foregroundStyle(error == nil ? Color.secondary : .red).frame(height: 24)
+            Text(error ?? "Min → Max · k, M, G, T supported").font(.caption2).foregroundStyle(error == nil ? Color.secondary : .red).frame(height: 24)
             HStack {
                 Button("Cancel") { window = original; dismiss() }
                 Spacer()
@@ -679,10 +679,7 @@ private struct GraphAxesEditor: View {
         .padding(12)
         .onChange(of: fields) { _, fields in
             do {
-                let numbers = try fields.map { text -> Double in
-                    guard let value = Double(text.trimmingCharacters(in: .whitespacesAndNewlines)) else { throw CalculationError(message: "Enter a number for every bound.") }
-                    return value
-                }
+                let numbers = try fields.map(GraphWindow.axisNumber)
                 window = try GraphWindow.bounds(xMin: numbers[0], xMax: numbers[1], yMin: numbers[2], yMax: numbers[3])
                 error = nil
             } catch { self.error = error.localizedDescription }

@@ -14,6 +14,8 @@ struct GraphEquation: Codable, Identifiable, Equatable {
     }
 }
 struct GraphWindow: Codable, Equatable {
+    static let maximumSpan = 1e12
+    static let maximumCenter = 1e12
     var centerX = 0.0
     var centerY = 0.0
     var spanX = 20.0
@@ -23,20 +25,30 @@ struct GraphWindow: Codable, Equatable {
     var xMax: Double { centerX + spanX/2 }
     var yMax: Double { centerY + spanY/2 }
     var isValid: Bool {
-        centerX.isFinite && centerY.isFinite && abs(centerX) <= 1e10 && abs(centerY) <= 1e10 &&
-        (1e-6...1e8).contains(spanX) && (1e-6...1e8).contains(spanY)
+        centerX.isFinite && centerY.isFinite && abs(centerX) <= Self.maximumCenter && abs(centerY) <= Self.maximumCenter &&
+        (1e-6...Self.maximumSpan).contains(spanX) && (1e-6...Self.maximumSpan).contains(spanY) && xMin < xMax && yMin < yMax
+    }
+    static func axisNumber(_ source: String) throws -> Double {
+        let text = source.trimmingCharacters(in: .whitespacesAndNewlines)
+        let scales: [Character: Double] = ["f": 1e-15, "p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "μ": 1e-6, "m": 1e-3, "k": 1e3, "M": 1e6, "G": 1e9, "T": 1e12]
+        let value: Double?
+        if let suffix = text.last, let scale = scales[suffix] {
+            value = Double(text.dropLast().trimmingCharacters(in: .whitespaces)).map { $0 * scale }
+        } else { value = Double(text) }
+        guard let value, value.isFinite else { throw CalculationError(message: "Enter a finite number, such as 1000M, 100G, or 1e11. Suffixes are case-sensitive.") }
+        return value
     }
     static func bounds(xMin: Double, xMax: Double, yMin: Double, yMax: Double) throws -> GraphWindow {
         let value = GraphWindow(centerX: xMin + (xMax-xMin)/2, centerY: yMin + (yMax-yMin)/2, spanX: xMax-xMin, spanY: yMax-yMin)
         guard [xMin,xMax,yMin,yMax].allSatisfy(\.isFinite), value.isValid else {
-            throw CalculationError(message: "Each minimum must be below its maximum. Use axis spans from 0.000001 to 100000000 and centers within ±10000000000.")
+            throw CalculationError(message: "Each minimum must be below its maximum. Use axis spans from 1u to 1T and centers within ±1T.")
         }
         return value
     }
     mutating func zoom(_ factor: Double) {
         guard factor.isFinite, factor > 0 else { return }
-        spanX = min(1e8, max(1e-6, spanX*factor))
-        spanY = min(1e8, max(1e-6, spanY*factor))
+        spanX = min(Self.maximumSpan, max(max(1e-6, centerX.ulp*4), spanX*factor))
+        spanY = min(Self.maximumSpan, max(max(1e-6, centerY.ulp*4), spanY*factor))
     }
 }
 struct GraphPoint { let x: Double; let y: Double }

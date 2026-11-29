@@ -218,3 +218,29 @@ extension GraphTests {
         XCTAssertThrowsError(try GraphJPEGExport.write(equations: equations, window: window, curves: curves, constants: [], x3PaperWidth: 999))
     }
 }
+
+extension GraphTests {
+    func testLargeEngineeringAxisRanges() throws {
+        XCTAssertEqual(try GraphWindow.axisNumber("1000M"), 1e9)
+        XCTAssertEqual(try GraphWindow.axisNumber("100G"), 1e11)
+        XCTAssertEqual(try GraphWindow.axisNumber("1e11"), 1e11)
+        XCTAssertEqual(try GraphWindow.axisNumber("-100 G"), -1e11)
+        XCTAssertEqual(try GraphWindow.axisNumber("1m"), 0.001)
+        for text in ["G", "100g", "NaN", "Infinity", "1e309", "2MM"] {
+            XCTAssertThrowsError(try GraphWindow.axisNumber(text))
+        }
+        for maximum in ["1000M", "100G", "1T"] {
+            let max = try GraphWindow.axisNumber(maximum)
+            var window = try GraphWindow.bounds(xMin: 0, xMax: max, yMin: 0, yMax: max)
+            XCTAssertTrue(window.isValid)
+            XCTAssertEqual(window.xMax, max)
+            let curve = GraphSampler.sample(GraphEquation(expression: "x"), window: window)
+            XCTAssertNil(curve.error)
+            XCTAssertEqual(curve.segments.last?.last?.x, max)
+            XCTAssertEqual(curve.segments.last?.last?.y, max)
+            window.zoom(2); XCTAssertTrue(window.isValid)
+            window.zoom(1e-100); XCTAssertTrue(window.isValid)
+        }
+        XCTAssertThrowsError(try GraphWindow.bounds(xMin: 0, xMax: 2e12, yMin: 0, yMax: 1))
+    }
+}
