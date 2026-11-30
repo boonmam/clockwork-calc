@@ -73,7 +73,7 @@ struct GraphingView: View {
                     HStack(spacing: 12) {
                         VStack(spacing: 10) {
                             plot
-                            controls.frame(height: min(160, height*0.28))
+                            controls.frame(height: min(260, height*0.43))
                         }
                         graphKeypad(height: min(72, max(26, (height-30)/6)))
                             .frame(width: (geometry.size.width-36)*0.49)
@@ -81,8 +81,8 @@ struct GraphingView: View {
                 } else {
                     VStack(spacing: 10) {
                         plot
-                        controls.frame(height: keypad ? min(140, height*0.2) : min(220, height*0.4))
-                        if keypad { graphKeypad(height: max(24, (height*0.5-30)/6)).frame(height: height*0.5) }
+                        controls.frame(height: keypad ? min(210, height*0.3) : min(300, height*0.46))
+                        if keypad { graphKeypad(height: max(24, (height*0.44-30)/6)).frame(height: height*0.44) }
                     }
                 }
             }
@@ -155,12 +155,12 @@ struct GraphingView: View {
                 Text(equation.expression.isEmpty ? "Tap to enter an equation" : equation.expression)
                     .font(.system(.body, design: .monospaced)).padding(8)
             }
-        }.frame(maxWidth: .infinity, minHeight: 110, maxHeight: 110)
+        }.frame(maxWidth: .infinity, minHeight: 90, maxHeight: 90)
     }
     private var controls: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("Functions").font(.headline)
+                Text("Equations").font(.headline)
                 Spacer()
                 Button { equations.append(GraphEquation(expression: "x", independentVariable: "x", dependentVariable: "y")); editing = equations.last?.id } label: { Image(systemName: "plus") }
                     .disabled(equations.count >= 12).accessibilityLabel("Add graph function")
@@ -175,29 +175,19 @@ struct GraphingView: View {
                     Button("Done", action: finishEditing)
                 }
             }
+            ScrollViewReader { reader in
             ScrollView {
                 VStack(spacing: 10) {
                     ForEach(Array(equations.enumerated()), id: \.element.id) { index, equation in
                         VStack(alignment: .leading, spacing: 4) {
                             HStack(spacing: 6) {
                                 Button { equations[index].visible.toggle() } label: {
-                                    Image(systemName: equation.visible ? "eye" : "eye.slash").foregroundStyle(colors[index % colors.count])
+                                    Image(systemName: equation.visible ? "eye" : "eye.slash").foregroundStyle(colors[index % colors.count]).frame(width: 44, height: 36)
                                 }.disabled(equation.definitionName != nil).accessibilityLabel(equation.definitionName.map { "Definition " + $0 } ?? "\(equation.visible ? "Hide" : "Show") equation \(index+1)")
-                                if editing == equation.id {
-                                ExpressionEditor(text: $equations[index].expression,
-                                    selection: Binding(get: { selections[equation.id] ?? NSRange(location: equation.expression.utf16.count, length: 0) }, set: { selections[equation.id] = $0 }),
-                                    keyboardVisible: Binding(get: { editing == equation.id && graphKeyboardVisible }, set: { if editing == equation.id { graphKeyboardVisible = $0 } }),
-                                    calculate: finishEditing, accessibilityIdentifier: "graphFunction\(index)", accessibilityLabel: "Graph function \(index+1)",
-                                    onFocus: { editing = equation.id }, focusOnAppear: true)
-                                    .frame(height: 52)
-                                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
-                                } else {
-                                    Button { editing = equation.id } label: { equationPreview(equation).contentShape(Rectangle()) }
-                                        .buttonStyle(.plain).accessibilityIdentifier("graphFunction\(index)")
-                                        .accessibilityLabel("Edit graph equation \(index+1): \(equation.expression)")
-                                        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
-                                }
-                                Button { finishEditing(); equationOptions = equation.id } label: { Image(systemName: "ellipsis.circle") }
+                                Text("\(index+1)").font(.caption.bold()).foregroundStyle(colors[index % colors.count])
+                                Text("\(equation.independentVariable ?? "x") → \(equation.dependentVariable ?? "y")").font(.caption).foregroundStyle(.secondary)
+                                Spacer()
+                                Button { finishEditing(); equationOptions = equation.id } label: { Image(systemName: "ellipsis.circle").frame(width: 44, height: 36) }
                                     .accessibilityLabel("Options for equation \(index+1)")
                                     .popover(isPresented: Binding(get: { equationOptions == equation.id }, set: { if !$0 { equationOptions = nil } })) {
                                         GraphEquationOptions(equation: equation) { updated in
@@ -205,9 +195,23 @@ struct GraphingView: View {
                                         }.frame(width: 300).presentationCompactAdaptation(.popover)
                                     }
                                 if equations.count > 1 {
-                                    Button { equations.remove(at: index) } label: { Image(systemName: "minus.circle") }.accessibilityLabel("Remove function \(index+1)")
+                                    Button { equations.remove(at: index) } label: { Image(systemName: "minus.circle").frame(width: 44, height: 36) }.accessibilityLabel("Remove function \(index+1)")
                                 }
                             }
+                                if editing == equation.id {
+                                ExpressionEditor(text: $equations[index].expression,
+                                    selection: Binding(get: { selections[equation.id] ?? NSRange(location: equation.expression.utf16.count, length: 0) }, set: { selections[equation.id] = $0 }),
+                                    keyboardVisible: Binding(get: { editing == equation.id && graphKeyboardVisible }, set: { if editing == equation.id { graphKeyboardVisible = $0 } }),
+                                    calculate: finishEditing, accessibilityIdentifier: "graphFunction\(index)", accessibilityLabel: "Graph function \(index+1)",
+                                    onFocus: { editing = equation.id }, focusOnAppear: true)
+                                    .frame(height: 88)
+                                    .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                                } else {
+                                    Button { editing = equation.id } label: { equationPreview(equation).contentShape(Rectangle()) }
+                                        .buttonStyle(.plain).accessibilityIdentifier("graphFunction\(index)")
+                                        .accessibilityLabel("Edit graph equation \(index+1): \(equation.expression)")
+                                        .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 8))
+                                }
                             if sampledRequest != request {
                                 Label("Checking…", systemImage: "clock").font(.caption2).foregroundStyle(.secondary)
                             } else if let error = curves.first(where: { $0.id == equation.id })?.error {
@@ -217,7 +221,6 @@ struct GraphingView: View {
                             } else {
                                 Label("Valid", systemImage: "checkmark.circle.fill").font(.caption2).foregroundStyle(.green)
                             }
-                            Text("\(equation.independentVariable ?? "x") → \(equation.dependentVariable ?? "y")").font(.caption2).foregroundStyle(.secondary)
                             if let name = equation.definitionName { Text("Defines \(name)").font(.caption2).foregroundStyle(.secondary) }
                             ForEach(curves.filter { $0.id == equation.id && $0.evaluate != nil }, id: \.variant) { curve in
                                 HStack(spacing: 6) {
@@ -228,7 +231,7 @@ struct GraphingView: View {
                                     }
                                 }.foregroundStyle(colors[(index+curve.variant) % colors.count])
                             }
-                        }
+                        }.id(equation.id)
                     }
                     ForEach(Array(constants.enumerated()), id: \.element.id) { index, constant in
                         HStack(spacing: 8) {
@@ -242,7 +245,13 @@ struct GraphingView: View {
                     }
                 }
             }
-            Text("Use = for definitions; C=[1u,10u,30u,60u] draws a curve for each value.").font(.caption2).foregroundStyle(.secondary)
+            .onChange(of: editing) { _, id in
+                if let id { withAnimation(.easeOut(duration: 0.2)) { reader.scrollTo(id, anchor: .top) } }
+            }
+            }
+            if editing == nil {
+                Text("Tap an equation to edit · Hold ( or ) for brackets").font(.caption2).foregroundStyle(.secondary)
+            }
         }
     }
     private var variableNames: [String] {
@@ -408,7 +417,7 @@ struct GraphingView: View {
             HStack {
                 Button { window.zoom(0.5) } label: { Image(systemName: "plus.magnifyingglass") }.accessibilityLabel("Zoom in")
                 Button { window.zoom(2) } label: { Image(systemName: "minus.magnifyingglass") }.accessibilityLabel("Zoom out")
-                Button("Reset") { window = GraphWindow(); traceX = nil }.accessibilityIdentifier("graphReset")
+                Button("Reset") { var reset = GraphWindow(); reset.engineeringLabels = window.engineeringLabels; reset.xLocked = window.xLocked; reset.yLocked = window.yLocked; reset.markers = window.markers; window = reset; traceX = nil }.accessibilityIdentifier("graphReset")
                 Button("Axes") { finishEditing(); axesPresented = true }.accessibilityIdentifier("graphAxes")
                     .popover(isPresented: $axesPresented, arrowEdge: .top) {
                         GraphAxesEditor(window: $window).frame(width: 330)
@@ -462,7 +471,7 @@ struct GraphingView: View {
                     .accessibilityValue(graphDescription)
                     .accessibilityIdentifier("functionGraph")
                     .overlay(alignment: .topTrailing) {
-                        let entries = GraphLegendEntry.entries(equations: equations, curves: curves)
+                        let entries = GraphLegendEntry.entries(equations: equations, curves: curves, compact: true)
                         if !entries.isEmpty {
                             ScrollView {
                                 VStack(alignment: .leading, spacing: 5) {
@@ -600,12 +609,12 @@ struct GraphLegendEntry: Identifiable {
     let label: String
     let color: Color
     var dash: [CGFloat] = []
-    static func entries(equations: [GraphEquation], curves: [GraphCurve], monochrome: Bool = false) -> [Self] {
+    static func entries(equations: [GraphEquation], curves: [GraphCurve], monochrome: Bool = false, compact: Bool = false) -> [Self] {
         let plotCount = equations.filter { $0.visible && $0.definitionName == nil }.count
         return equations.enumerated().flatMap { index, equation -> [Self] in
             guard equation.visible, equation.definitionName == nil else { return [] }
             return curves.filter { $0.id == equation.id && $0.evaluate != nil }.map { curve in
-                let label = curve.seriesLabel.map { (plotCount > 1 ? "\(index+1): " : "") + $0 } ?? equation.expression
+                let label = curve.seriesLabel.map { (plotCount > 1 ? "\(index+1): " : "") + $0 } ?? (compact ? "\(index+1): \(equation.dependentVariable ?? "y")" : equation.expression)
                 return Self(id: "\(equation.id)-\(curve.variant)", label: label,
                             color: monochrome ? .black : GraphPlotCanvas.colors[(index+curve.variant) % GraphPlotCanvas.colors.count],
                             dash: monochrome ? GraphPlotCanvas.lineDash(for: curve, in: curves) : [])

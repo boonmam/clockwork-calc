@@ -36,6 +36,20 @@ window.showCalculation = function(input, result, approximate, expressionOnly) {
       }); }
     catch (_) { element.textContent = value; }
   }
+  if (expressionOnly) {
+    const math = document.querySelector('#input .katex-html');
+    if (math) {
+      const fit = () => {
+        math.style.zoom = 1;
+        const bounds = math.getBoundingClientRect();
+        const scale = Math.min(1, (window.innerWidth - 20) / Math.max(1, bounds.width), (window.innerHeight - 20) / Math.max(1, bounds.height));
+        math.style.zoom = scale;
+      };
+      requestAnimationFrame(fit);
+      document.fonts.ready.then(fit);
+      window.onresize = fit;
+    }
+  }
   document.getElementById('resultLabel').textContent = approximate ? 'Approximate result' : 'Result';
 };
 </script></body></html>
