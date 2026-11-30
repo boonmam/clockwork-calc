@@ -8,8 +8,8 @@ struct OrgbroX3Raster {
 
     static func testPrint(paperWidth: Int) throws -> OrgbroX3Raster {
         let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
-        let source = UIGraphicsImageRenderer(size: CGSize(width: 828, height: 120), format: format).image { context in
-            UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 828, height: 120))
+        let source = UIGraphicsImageRenderer(size: CGSize(width: 828, height: 180), format: format).image { context in
+            UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 828, height: 180))
             ("Clockwork Calc · X3 test" as NSString).draw(at: CGPoint(x: 12, y: 8), withAttributes: [
                 .font: UIFont.systemFont(ofSize: 34, weight: .semibold), .foregroundColor: UIColor.black
             ])

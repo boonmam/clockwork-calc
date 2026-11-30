@@ -28,11 +28,11 @@ struct OrgbroX3PrintView: View {
                     Button("Small test print", systemImage: "printer") {
                         do {
                             let test = try OrgbroX3Raster.testPrint(paperWidth: paperWidth)
-                            printer.printRaster(test.bytes, compatibilityMode: compatibilityMode, feed: 80)
+                            printer.printRaster(test.bytes, compatibilityMode: compatibilityMode, feed: 200)
                         } catch { self.error = error.localizedDescription }
                     }.buttonStyle(.bordered).disabled(!printer.connected || printer.busy)
                         .accessibilityIdentifier("x3SmallTestPrint")
-                    Text("Prints a short title, line, and black blocks. Fast transfer is the default.").font(.caption).foregroundStyle(.secondary)
+                    Text("Prints a title, line, and black blocks, with extra paper for tearing. Fast transfer is the default.").font(.caption).foregroundStyle(.secondary)
                     if !printer.connected {
                         ForEach(printer.devices, id: \.identifier) { device in
                             Button { printer.connect(device) } label: {

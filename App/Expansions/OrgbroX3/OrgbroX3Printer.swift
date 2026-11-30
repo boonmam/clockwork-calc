@@ -71,7 +71,7 @@ final class OrgbroX3Printer: NSObject, ObservableObject, CBCentralManagerDelegat
         guard connected, !busy, !raster.isEmpty, raster.count % 108 == 0 else { return }
         lastWrite = Date()
         pending = OrgbroX3Protocol.job(raster: raster, feed: feed); total = pending.count; progress = 0; busy = true; status = "Sending plot…"
-        timer = Timer.scheduledTimer(withTimeInterval: compatibilityMode ? 0.08 : 0.01, repeats: true) { [weak self] _ in self?.sendNext() }
+        timer = Timer.scheduledTimer(withTimeInterval: compatibilityMode ? 0.08 : 0.002, repeats: true) { [weak self] _ in self?.sendNext() }
     }
     private func sendNext() {
         guard let peripheral, let writer, connected else { fail("Printer disconnected"); return }
