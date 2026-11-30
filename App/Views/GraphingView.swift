@@ -28,6 +28,9 @@ struct GraphingView: View {
     @AppStorage("graphX3PaperWidth") private var x3PaperWidth = 80
     @State private var savingPhoto = false
     @State private var photoSaved = false
+    #if CLOCKWORK_X3_EXPANSION
+    @State private var x3PrintPresented = false
+    #endif
     @State private var axesPresented = false
     @State private var equationOptions: UUID?
     @State private var constantEditor: GraphConstant?
@@ -46,6 +49,13 @@ struct GraphingView: View {
             var names = Set<String>()
             _constants = State(initialValue: Array(saved.filter { (try? $0.validate()) != nil && names.insert($0.name).inserted }.prefix(8)))
         }
+    }
+    private var x3PrintingAvailable: Bool {
+        #if CLOCKWORK_X3_EXPANSION
+        true
+        #else
+        false
+        #endif
     }
     private var activeInput: String { equations.first(where: { $0.id == editing })?.independentVariable ?? "x" }
     private var activeOutput: String { equations.first(where: { $0.id == editing })?.dependentVariable ?? "y" }
@@ -104,6 +114,13 @@ struct GraphingView: View {
         .onChange(of: window) { _, value in
             if value.isValid, let data = try? JSONEncoder().encode(value) { UserDefaults.standard.set(data, forKey: "graphWindow") }
         }
+        #if CLOCKWORK_X3_EXPANSION
+        .sheet(isPresented: $x3PrintPresented) {
+            OrgbroX3PrintView(paperWidth: x3PaperWidth) {
+                try GraphJPEGExport.write(equations: equations, window: window, curves: curves, constants: constants, monochrome: true, x3PaperWidth: x3PaperWidth)
+            }
+        }
+        #endif
         .sheet(item: $exportFile, onDismiss: {
             if let exportURL { try? FileManager.default.removeItem(at: exportURL) }
             exportURL = nil
@@ -402,8 +419,14 @@ struct GraphingView: View {
                     Toggle("Black & white for printing", isOn: Binding(get: { printExport || x3Export }, set: { printExport = $0 }))
                         .disabled(x3Export).accessibilityIdentifier("graphPrintExport")
                     Menu("Advanced") {
+                        #if CLOCKWORK_X3_EXPANSION
+                        Button("Print directly to ORGBRO X3…", systemImage: "printer") {
+                            finishEditing(); x3PrintPresented = true
+                        }.accessibilityIdentifier("printGraphX3")
+                        Divider()
+                        #endif
                         Toggle("Optimize for ORGBRO X3", isOn: $x3Export).accessibilityIdentifier("graphX3Export")
-                        if x3Export {
+                        if x3Export || x3PrintingAvailable {
                             Picker("Paper width", selection: $x3PaperWidth) {
                                 Text("80 mm roll").tag(80)
                                 Text("50 mm roll").tag(50)

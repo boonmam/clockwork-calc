@@ -6,19 +6,20 @@ options:
 settings:
   base:
     SWIFT_VERSION: '5.0'
+    SWIFT_ACTIVE_COMPILATION_CONDITIONS: '$(inherited) CLOCKWORK_X3_EXPANSION'
     ARCHS: arm64
     TARGETED_DEVICE_FAMILY: '1,2'
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: '1.0.0'
-    CURRENT_PROJECT_VERSION: 51
+    CURRENT_PROJECT_VERSION: 52
 targets:
   ClockworkCalc:
     type: application
     platform: iOS
     sources:
       - path: App
-        excludes: [Resources]
+        excludes: [Resources, "Expansions/**/*.md"]
       - path: App/Resources/CAS
         type: folder
         buildPhase: resources
@@ -36,6 +37,7 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.boonmam.clockworkcalc.ios
         GENERATE_INFOPLIST_FILE: YES
         INFOPLIST_KEY_CFBundleDisplayName: Clockwork Calc
+        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: Connect to your ORGBRO X3 to print plots directly.
         INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription: Save plot images to your photo library.
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
@@ -47,7 +49,7 @@ targets:
   ClockworkCalcTests:
     type: bundle.unit-test
     platform: iOS
-    sources: [Tests/EngineTests.swift, Tests/ModelTests.swift, Tests/CASTests.swift, Tests/NotationTests.swift, Tests/ProgrammerTests.swift, Tests/QuickCalcTests.swift, Tests/GraphTests.swift, Tests/ExpressionEditorTests.swift]
+    sources: [Tests/EngineTests.swift, Tests/ModelTests.swift, Tests/CASTests.swift, Tests/NotationTests.swift, Tests/ProgrammerTests.swift, Tests/QuickCalcTests.swift, Tests/GraphTests.swift, Tests/ExpressionEditorTests.swift, Tests/OrgbroX3Tests.swift]
     dependencies: [{target: ClockworkCalc}]
     settings:
       base:

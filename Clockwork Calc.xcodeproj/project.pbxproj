@@ -27,11 +27,15 @@
 		6DA29F3292BED2A30A28CF51 /* CASRuntime.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6FC01204310BAAB76F1015BE /* CASRuntime.swift */; };
 		7C646F54BD27DFA3835F6CAF /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = E7A79FE196DB9645D997DBAA /* Assets.xcassets */; };
 		7DF454CCC2ABAD3C5CC4FA1F /* MatrixEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 17DEDD686A753544A9C71DD2 /* MatrixEditor.swift */; };
+		81CDBC621D6D97634C80130D /* OrgbroX3Raster.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EE6D3EFC7A93E40855DEA4B /* OrgbroX3Raster.swift */; };
 		8B6D448B3736FE6D36DC2DB2 /* CalculatorModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA9E9F104F59F18F7BBC7BEC /* CalculatorModel.swift */; };
 		932953EDBAF383855B5AE33C /* NativeMath.swift in Sources */ = {isa = PBXBuildFile; fileRef = 413E755AB8D2C048F4B5DE6E /* NativeMath.swift */; };
+		94CBA9BF7A8996D20703C1C6 /* OrgbroX3PrintView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A0348D60AB1BCD24E41CF3D2 /* OrgbroX3PrintView.swift */; };
 		A132ED0D4A8AA7206F006E96 /* EngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F9BFFA01AE11FF6087B9BD84 /* EngineTests.swift */; };
 		A374C484095BC98F618EBA35 /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 224463BF454A72775C49E7BC /* ModelTests.swift */; };
+		A816C1381CB2334ABA4838F5 /* OrgbroX3Tests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78AA8391324BDE962CF50CA2 /* OrgbroX3Tests.swift */; };
 		AD6D4841FAB898E849EA089D /* ProgrammerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC257A3D0BB993EF68C90938 /* ProgrammerModel.swift */; };
+		B3436F81776B5AD9A6496EBF /* OrgbroX3Protocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE47695D93544998AEF7EBBF /* OrgbroX3Protocol.swift */; };
 		BE3417644BEB64DEC5B6148A /* CalculatorHaptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 21B9FC4BDBC1D0512C8A2CDF /* CalculatorHaptics.swift */; };
 		C306AD8DC14879705A704368 /* ClockworkCalcApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CE2B6C2B176B036523A804DD /* ClockworkCalcApp.swift */; };
 		C48967EE4AC27896AAFBF1A7 /* ProgrammerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5BF8FED3AB0A02741E85A404 /* ProgrammerTests.swift */; };
@@ -41,6 +45,7 @@
 		D460E72408FD09633C6C5ECB /* ExpressionEditorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E61397E710954EC2EDC4F430 /* ExpressionEditorTests.swift */; };
 		E28A9F5A4CA880C1B970AE1B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 731C0C339B4AB64544CC658F /* PrivacyInfo.xcprivacy */; };
 		F3A197A2AD21DDF75000918E /* QuickCalcView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E9ADFA9F7F2DF897B7983AF /* QuickCalcView.swift */; };
+		F3EB5431D13AA95EC297DB38 /* OrgbroX3Printer.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAEA9FA02BAE140FE26F562D /* OrgbroX3Printer.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -66,6 +71,7 @@
 		1D37BB5E035348B64852C0B1 /* UnitConverterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UnitConverterView.swift; sourceTree = "<group>"; };
 		21B9FC4BDBC1D0512C8A2CDF /* CalculatorHaptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculatorHaptics.swift; sourceTree = "<group>"; };
 		224463BF454A72775C49E7BC /* ModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
+		2EE6D3EFC7A93E40855DEA4B /* OrgbroX3Raster.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrgbroX3Raster.swift; sourceTree = "<group>"; };
 		2F112DC229E6F0C04D29B4F2 /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
 		346C861BA584C7684BBCC72E /* ProgrammerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProgrammerView.swift; sourceTree = "<group>"; };
 		3623531EA2107DD2B8E76C55 /* QuickTabs.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickTabs.swift; sourceTree = "<group>"; };
@@ -82,9 +88,11 @@
 		698C842B9EF716C0C9E34FBE /* MathView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MathView.swift; sourceTree = "<group>"; };
 		6FC01204310BAAB76F1015BE /* CASRuntime.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CASRuntime.swift; sourceTree = "<group>"; };
 		731C0C339B4AB64544CC658F /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		78AA8391324BDE962CF50CA2 /* OrgbroX3Tests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrgbroX3Tests.swift; sourceTree = "<group>"; };
 		8B4CDFA1DDBF942E00248CE8 /* GraphModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphModel.swift; sourceTree = "<group>"; };
 		93D558A274D670FC0A5AED20 /* CAS */ = {isa = PBXFileReference; lastKnownFileType = folder; name = CAS; path = App/Resources/CAS; sourceTree = SOURCE_ROOT; };
 		9E67AA4BD9DC5113108A434E /* Math */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Math; path = App/Resources/Math; sourceTree = SOURCE_ROOT; };
+		A0348D60AB1BCD24E41CF3D2 /* OrgbroX3PrintView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrgbroX3PrintView.swift; sourceTree = "<group>"; };
 		A0AF26DFCB2B52A35D387F09 /* NotationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotationTests.swift; sourceTree = "<group>"; };
 		A68A9E4E33D3875AF90043A3 /* UITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UITests.swift; sourceTree = "<group>"; };
 		AE7DD1A0C74316D97F1D66DC /* Licenses */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Licenses; path = App/Resources/Licenses; sourceTree = SOURCE_ROOT; };
@@ -94,10 +102,12 @@
 		CDE36B5B182A5E9595A2B7E1 /* ClockworkCalcUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = ClockworkCalcUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		CE2B6C2B176B036523A804DD /* ClockworkCalcApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ClockworkCalcApp.swift; sourceTree = "<group>"; };
 		CFEB58A08EC7E1CCBC35F365 /* GraphingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GraphingView.swift; sourceTree = "<group>"; };
+		DAEA9FA02BAE140FE26F562D /* OrgbroX3Printer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrgbroX3Printer.swift; sourceTree = "<group>"; };
 		E61397E710954EC2EDC4F430 /* ExpressionEditorTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExpressionEditorTests.swift; sourceTree = "<group>"; };
 		E7A79FE196DB9645D997DBAA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		EDA27CF7E02D3F786533FD97 /* ResultNotation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ResultNotation.swift; sourceTree = "<group>"; };
 		F9BFFA01AE11FF6087B9BD84 /* EngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EngineTests.swift; sourceTree = "<group>"; };
+		FE47695D93544998AEF7EBBF /* OrgbroX3Protocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrgbroX3Protocol.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
@@ -127,6 +137,14 @@
 				1D37BB5E035348B64852C0B1 /* UnitConverterView.swift */,
 			);
 			path = Views;
+			sourceTree = "<group>";
+		};
+		2ED3FF86A86321CF4AA319A9 /* Expansions */ = {
+			isa = PBXGroup;
+			children = (
+				BCACA28DE3017D4F53E38359 /* OrgbroX3 */,
+			);
+			path = Expansions;
 			sourceTree = "<group>";
 		};
 		3066B7734DD10CD819B21BC6 /* Resources */ = {
@@ -159,6 +177,7 @@
 				CE2B6C2B176B036523A804DD /* ClockworkCalcApp.swift */,
 				731C0C339B4AB64544CC658F /* PrivacyInfo.xcprivacy */,
 				4F0A7A33071C568AF50F56CC /* Engine */,
+				2ED3FF86A86321CF4AA319A9 /* Expansions */,
 				1919375C727AA19D172E9148 /* Views */,
 			);
 			path = App;
@@ -173,6 +192,7 @@
 				5EBC761C03DE1AEA395F2A5E /* GraphTests.swift */,
 				224463BF454A72775C49E7BC /* ModelTests.swift */,
 				A0AF26DFCB2B52A35D387F09 /* NotationTests.swift */,
+				78AA8391324BDE962CF50CA2 /* OrgbroX3Tests.swift */,
 				5BF8FED3AB0A02741E85A404 /* ProgrammerTests.swift */,
 				5FA609A78B9AEDA5B005237D /* QuickCalcTests.swift */,
 				A68A9E4E33D3875AF90043A3 /* UITests.swift */,
@@ -191,6 +211,17 @@
 				8079972FA5C3FF0D77D45449 /* Tests */,
 				155D19BECA2D1F6E48B755D5 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		BCACA28DE3017D4F53E38359 /* OrgbroX3 */ = {
+			isa = PBXGroup;
+			children = (
+				DAEA9FA02BAE140FE26F562D /* OrgbroX3Printer.swift */,
+				A0348D60AB1BCD24E41CF3D2 /* OrgbroX3PrintView.swift */,
+				FE47695D93544998AEF7EBBF /* OrgbroX3Protocol.swift */,
+				2EE6D3EFC7A93E40855DEA4B /* OrgbroX3Raster.swift */,
+			);
+			path = OrgbroX3;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -324,6 +355,10 @@
 				4B9CD9F0C8D43A79662790C3 /* MathView.swift in Sources */,
 				7DF454CCC2ABAD3C5CC4FA1F /* MatrixEditor.swift in Sources */,
 				932953EDBAF383855B5AE33C /* NativeMath.swift in Sources */,
+				94CBA9BF7A8996D20703C1C6 /* OrgbroX3PrintView.swift in Sources */,
+				F3EB5431D13AA95EC297DB38 /* OrgbroX3Printer.swift in Sources */,
+				B3436F81776B5AD9A6496EBF /* OrgbroX3Protocol.swift in Sources */,
+				81CDBC621D6D97634C80130D /* OrgbroX3Raster.swift in Sources */,
 				AD6D4841FAB898E849EA089D /* ProgrammerModel.swift in Sources */,
 				54CD54AFD72047265C5A0E7D /* ProgrammerView.swift in Sources */,
 				CFBF4F5ECBEB484CE229860D /* QuickCalc.swift in Sources */,
@@ -354,6 +389,7 @@
 				CCB80C83DFF7892A752FD578 /* GraphTests.swift in Sources */,
 				A374C484095BC98F618EBA35 /* ModelTests.swift in Sources */,
 				3D5055CBCCDC82B3E0CB479B /* NotationTests.swift in Sources */,
+				A816C1381CB2334ABA4838F5 /* OrgbroX3Tests.swift in Sources */,
 				C48967EE4AC27896AAFBF1A7 /* ProgrammerTests.swift in Sources */,
 				22C02175FC2937BE3B795F02 /* QuickCalcTests.swift in Sources */,
 			);
@@ -383,9 +419,10 @@
 				DEVELOPMENT_TEAM = BW8AVKUHR6;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Clockwork Calc";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save plot images to your photo library.";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connect to your ORGBRO X3 to print plots directly.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save plot images to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -426,9 +463,10 @@
 				DEVELOPMENT_TEAM = BW8AVKUHR6;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = "Clockwork Calc";
-				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save plot images to your photo library.";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
 				INFOPLIST_KEY_LSApplicationCategoryType = "public.app-category.utilities";
+				INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription = "Connect to your ORGBRO X3 to print plots directly.";
+				INFOPLIST_KEY_NSPhotoLibraryAddUsageDescription = "Save plot images to your photo library.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
 				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
@@ -480,7 +518,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 51;
+				CURRENT_PROJECT_VERSION = 52;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -499,6 +537,7 @@
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) CLOCKWORK_X3_EXPANSION";
 				SWIFT_COMPILATION_MODE = wholemodule;
 				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
@@ -593,7 +632,7 @@
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 51;
+				CURRENT_PROJECT_VERSION = 52;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -619,7 +658,7 @@
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SDKROOT = iphoneos;
-				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "$(inherited) CLOCKWORK_X3_EXPANSION";
 				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";

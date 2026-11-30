@@ -723,3 +723,27 @@ extension UITests {
         app.buttons["graphKey_Plot"].tap()
     }
 }
+
+#if CLOCKWORK_X3_EXPANSION
+extension UITests {
+    func testX3AdvancedPrintPreview() {
+        let app = XCUIApplication(); app.launch()
+        app.buttons["calculationMode"].tap(); app.buttons["Graphing"].tap()
+        app.buttons["graphReset"].tap()
+        app.buttons["graphFunction0"].tap()
+        app.buttons["graphKey_AC"].tap(); app.buttons["graphKey_x"].tap(); app.buttons["graphKey_Plot"].tap()
+        let export = app.buttons["exportGraphJPEG"]
+        XCTAssertTrue(export.waitForExistence(timeout: 5))
+        export.tap(); app.buttons["graphAdvancedExport"].tap()
+        app.buttons["printGraphX3"].tap()
+        XCTAssertTrue(app.staticTexts["Experimental X3 printing"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["Scan to connect your X3"].exists)
+        XCTAssertTrue(app.buttons["x3PrintPlot"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["x3PrintPlot"].isEnabled)
+        let screenshot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        screenshot.name = "X3 direct print preview"; screenshot.lifetime = .keepAlways; add(screenshot)
+        app.buttons["Done"].tap()
+    }
+}
+
+#endif

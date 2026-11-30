@@ -29,8 +29,8 @@ def resources(base):
     notices = base / 'Licenses'
     check(notices.exists(), f'Missing license directory: {base}')
     if notices.exists():
-        check({p.name for p in notices.iterdir()} == {'App-MIT.txt', 'KaTeX-MIT.txt', 'Nerdamer-Apache-2.0.txt', 'Decimal-MIT.txt'}, f'Unexpected license inventory: {base}')
-        for name in ['App-MIT.txt', 'KaTeX-MIT.txt', 'Decimal-MIT.txt']:
+        check({p.name for p in notices.iterdir()} == {'App-MIT.txt', 'KaTeX-MIT.txt', 'Nerdamer-Apache-2.0.txt', 'Decimal-MIT.txt', 'OpenLabel.txt'}, f'Unexpected license inventory: {base}')
+        for name in ['App-MIT.txt', 'KaTeX-MIT.txt', 'Decimal-MIT.txt', 'OpenLabel.txt']:
             file = notices / name
             check(file.exists() and 'Permission is hereby granted' in file.read_text(), f'Missing MIT notice: {file}')
     cas_manifest = json.loads((root / 'ThirdParty/CAS.sha256.json').read_text())

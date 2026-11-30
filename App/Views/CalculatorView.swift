@@ -334,7 +334,7 @@ struct HistoryView: View {
 
 struct AboutView: View {
     private var licenseNotices: String {
-        ["App-MIT", "KaTeX-MIT", "Nerdamer-Apache-2.0", "Decimal-MIT"].compactMap { name in
+        ["App-MIT", "KaTeX-MIT", "Nerdamer-Apache-2.0", "Decimal-MIT", "OpenLabel"].compactMap { name in
             Bundle.main.url(forResource: name, withExtension: "txt", subdirectory: "Licenses")
                 .flatMap { try? String(contentsOf: $0, encoding: .utf8) }
         }.joined(separator: "\n\n")
