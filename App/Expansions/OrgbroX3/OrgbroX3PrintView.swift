@@ -7,6 +7,7 @@ struct OrgbroX3PrintView: View {
     @StateObject private var printer = OrgbroX3Printer()
     @State private var raster: OrgbroX3Raster?
     @State private var error: String?
+    @AppStorage("x3SlowTransfer") private var compatibilityMode = false
     let paperWidth: Int
     let makePlot: () throws -> URL
 
@@ -22,6 +23,16 @@ struct OrgbroX3PrintView: View {
                             .disabled(printer.connected || printer.busy)
                         if printer.connected { Button("Disconnect", action: printer.disconnect).disabled(printer.busy) }
                     }.buttonStyle(.bordered)
+                    Toggle("Slow transfer (compatibility)", isOn: $compatibilityMode)
+                        .font(.callout).disabled(printer.busy)
+                    Button("Small test print", systemImage: "printer") {
+                        do {
+                            let test = try OrgbroX3Raster.testPrint(paperWidth: paperWidth)
+                            printer.printRaster(test.bytes, compatibilityMode: compatibilityMode, feed: 80)
+                        } catch { self.error = error.localizedDescription }
+                    }.buttonStyle(.bordered).disabled(!printer.connected || printer.busy)
+                        .accessibilityIdentifier("x3SmallTestPrint")
+                    Text("Prints a short title, line, and black blocks. Fast transfer is the default.").font(.caption).foregroundStyle(.secondary)
                     if !printer.connected {
                         ForEach(printer.devices, id: \.identifier) { device in
                             Button { printer.connect(device) } label: {
@@ -41,7 +52,7 @@ struct OrgbroX3PrintView: View {
                             ProgressView(value: printer.progress)
                             Button("Stop transfer", role: .destructive, action: printer.cancel)
                         } else {
-                            Button("Print plot", systemImage: "printer.fill") { printer.printRaster(raster.bytes) }
+                            Button("Print plot", systemImage: "printer.fill") { printer.printRaster(raster.bytes, compatibilityMode: compatibilityMode) }
                                 .buttonStyle(.borderedProminent).disabled(!printer.connected)
                                 .accessibilityIdentifier("x3PrintPlot")
                         }

@@ -6,6 +6,20 @@ struct OrgbroX3Raster {
     let bytes: [UInt8]
     let height: Int
 
+    static func testPrint(paperWidth: Int) throws -> OrgbroX3Raster {
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
+        let source = UIGraphicsImageRenderer(size: CGSize(width: 828, height: 120), format: format).image { context in
+            UIColor.white.setFill(); context.fill(CGRect(x: 0, y: 0, width: 828, height: 120))
+            ("Clockwork Calc · X3 test" as NSString).draw(at: CGPoint(x: 12, y: 8), withAttributes: [
+                .font: UIFont.systemFont(ofSize: 34, weight: .semibold), .foregroundColor: UIColor.black
+            ])
+            UIColor.black.setFill()
+            context.fill(CGRect(x: 12, y: 64, width: 804, height: 3))
+            for index in 0..<12 { context.fill(CGRect(x: 12 + index*67, y: 82, width: 32, height: 24)) }
+        }
+        return try render(source, paperWidth: paperWidth)
+    }
+
     static func render(_ source: UIImage, paperWidth: Int) throws -> OrgbroX3Raster {
         guard [50, 80].contains(paperWidth), source.size.width > 0, source.size.height > 0 else {
             throw CalculationError(message: "Choose a 50 or 80 mm roll and a valid plot image.")

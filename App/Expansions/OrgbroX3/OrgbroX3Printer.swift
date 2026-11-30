@@ -67,11 +67,11 @@ final class OrgbroX3Printer: NSObject, ObservableObject, CBCentralManagerDelegat
     func disconnect() { central?.stopScan(); scanRequested = false; timeout?.invalidate(); if let peripheral { central?.cancelPeripheralConnection(peripheral) }; reset() }
     private func reset() { timeout?.invalidate(); timer?.invalidate(); pending.removeAll(); busy = false; connected = false; writer = nil; peripheral = nil }
     private func fail(_ message: String) { disconnect(); status = message }
-    func printRaster(_ raster: [UInt8]) {
+    func printRaster(_ raster: [UInt8], compatibilityMode: Bool = false, feed: Int = 200) {
         guard connected, !busy, !raster.isEmpty, raster.count % 108 == 0 else { return }
         lastWrite = Date()
-        pending = OrgbroX3Protocol.job(raster: raster); total = pending.count; progress = 0; busy = true; status = "Sending plot…"
-        timer = Timer.scheduledTimer(withTimeInterval: 0.08, repeats: true) { [weak self] _ in self?.sendNext() }
+        pending = OrgbroX3Protocol.job(raster: raster, feed: feed); total = pending.count; progress = 0; busy = true; status = "Sending plot…"
+        timer = Timer.scheduledTimer(withTimeInterval: compatibilityMode ? 0.08 : 0.01, repeats: true) { [weak self] _ in self?.sendNext() }
     }
     private func sendNext() {
         guard let peripheral, let writer, connected else { fail("Printer disconnected"); return }

@@ -4,6 +4,14 @@ import UIKit
 @testable import ClockworkCalc
 
 final class OrgbroX3Tests: XCTestCase {
+    func testSmallTestPrintIsShortAndHasInk() throws {
+        let raster = try OrgbroX3Raster.testPrint(paperWidth: 80)
+        XCTAssertEqual(raster.height, 156)
+        XCTAssertTrue(raster.bytes.contains { $0 != 0 })
+        let job = [UInt8](OrgbroX3Protocol.job(raster: raster.bytes, feed: 80))
+        XCTAssertLessThan(job.count, 18000)
+        XCTAssertEqual(Array(job.suffix(7).prefix(2)), [80, 0])
+    }
     func testFrameLengthAndSequenceWrap() {
         let bytes = [UInt8](OrgbroX3Protocol.frame(0, sequence: 65, payload: [UInt8](repeating: 0xaa, count: 432)))
         XCTAssertEqual(Array(bytes.prefix(5)), [0x64, 0, 1, 0xb0, 1])
