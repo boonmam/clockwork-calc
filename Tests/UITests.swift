@@ -706,7 +706,21 @@ extension UITests {
         XCTAssertTrue(app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Invalid:")).firstMatch.waitForExistence(timeout: 5))
         preview.tap(); app.buttons["graphKey_AC"].tap(); app.buttons["graphKey_x"].tap(); app.buttons["graphKey_Plot"].tap()
         app.buttons["graphAxes"].tap()
-        XCTAssertTrue(app.switches["Lock X"].waitForExistence(timeout: 5))
+        let xLock = app.buttons["graphAxisLockX"]
+        let yLock = app.buttons["graphAxisLockY"]
+        XCTAssertTrue(xLock.waitForExistence(timeout: 5))
+        XCTAssertTrue(yLock.exists)
+        let initialX = xLock.value as? String
+        let initialY = yLock.value as? String
+        xLock.tap()
+        XCTAssertEqual(xLock.value as? String, initialX == "Locked" ? "Unlocked" : "Locked")
+        XCTAssertEqual(yLock.value as? String, initialY)
+        yLock.tap()
+        XCTAssertEqual(yLock.value as? String, initialY == "Locked" ? "Unlocked" : "Locked")
+        xLock.tap(); yLock.tap()
+        XCTAssertEqual(xLock.value as? String, initialX)
+        XCTAssertEqual(yLock.value as? String, initialY)
+        XCTAssertFalse(app.switches["Lock X"].exists)
         XCTAssertTrue(app.textFields["graphMarkers"].exists)
         let axes = XCTAttachment(screenshot: XCUIScreen.main.screenshot()); axes.name = "Graph axes and markers"; axes.lifetime = .keepAlways; add(axes)
         app.buttons["applyGraphAxes"].tap()

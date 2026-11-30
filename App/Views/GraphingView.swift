@@ -746,7 +746,7 @@ private struct GraphAxesEditor: View {
             }
             ForEach(0..<2) { axis in
                 HStack(spacing: 6) {
-                    Text(axis == 0 ? "X" : "Y").font(.callout).frame(width: 28)
+                    axisLockButton(axis)
                     ForEach(0..<2) { bound in
                         let index = axis*2+bound
                         QuickNumberEntry(text: $fields[index], active: $active, selection: $numericSelection, index: index,
@@ -757,15 +757,11 @@ private struct GraphAxesEditor: View {
                     ForEach(GraphAxisScale.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }.pickerStyle(.segmented)
             }
-            HStack {
-                Toggle("Lock X", isOn: $xLocked)
-                Toggle("Lock Y", isOn: $yLocked)
-            }.font(.caption)
             Toggle("Engineering labels (100M, 100G)", isOn: $engineering).font(.caption)
             TextField("X markers, e.g. 100M, 100G", text: $markerText)
                 .textFieldStyle(.roundedBorder).textInputAutocapitalization(.never).autocorrectionDisabled()
                 .accessibilityIdentifier("graphMarkers")
-            Text(error ?? "Log: powers of 10 · Octave: doubling · positive bounds required")
+            Text(error ?? "Tap X or Y to lock its pan and zoom. Log / octave bounds must be positive.")
                 .font(.caption2).foregroundStyle(error == nil ? Color.secondary : .red).fixedSize(horizontal: false, vertical: true)
             HStack {
                 Button("Cancel") { window = original; dismiss() }; Spacer()
@@ -773,6 +769,29 @@ private struct GraphAxesEditor: View {
             }.font(.caption)
         }.padding(12)
             .onChange(of: edits) { _, _ in apply() }
+    }
+    private func axisLockButton(_ axis: Int) -> some View {
+        let name = axis == 0 ? "X" : "Y"
+        let locked = axis == 0 ? xLocked : yLocked
+        return Button {
+            CalculatorHaptics.keyPress()
+            if axis == 0 { xLocked.toggle() } else { yLocked.toggle() }
+        } label: {
+            HStack(spacing: 4) {
+                Text(name).font(.callout.bold())
+                Image(systemName: locked ? "lock.fill" : "lock.open")
+                    .font(.caption2)
+            }
+            .frame(width: 52, height: 44)
+            .foregroundStyle(locked ? Color.accentColor : Color.secondary)
+            .background(locked ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("\(name) axis lock")
+        .accessibilityValue(locked ? "Locked" : "Unlocked")
+        .accessibilityHint(locked ? "Tap to allow panning and zooming this axis." : "Tap to prevent panning and zooming this axis.")
+        .accessibilityIdentifier("graphAxisLock\(name)")
     }
     private func apply() {
         do {
