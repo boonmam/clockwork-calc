@@ -1,0 +1,23 @@
+name: Build iOS port
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: brew install xcodegen
+      - name: Check offline CAS adapter
+        run: node Tests/cas-adapter.test.cjs
+      - name: Build original Swift engine and offline CAS app
+        run: Scripts/build-app.sh
+      - name: Audit shipped dependencies and notices
+        run: python3 Scripts/audit-distribution.py .build/DeviceData/Build/Products/Debug-iphoneos/ClockworkCalc.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ClockworkCalc-unsigned-iOS-app
+          path: .build/DeviceData/Build/Products/Debug-iphoneos/ClockworkCalc.app
